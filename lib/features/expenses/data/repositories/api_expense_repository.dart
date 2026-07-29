@@ -1,20 +1,15 @@
-// lib/features/expenses/data/repositories/api_expense_repository.dart
-
 import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/problem_details.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/repositories/expense_load_result.dart';
 import '../../domain/repositories/i_expense_repository.dart';
 import '../models/expense_dto.dart';
 
-/// [IExpenseRepository] backed by the ASP.NET Core API.
-///
-/// The Hive offline cache behaviour mirrors the previous Firebase repository:
-/// successful fetches refresh the cache, and network failures fall back to the
-/// last cached data. The cache box name and key format are kept identical so
-/// existing cached data remains valid.
 class ApiExpenseRepository implements IExpenseRepository {
   final ApiClient _apiClient;
   final String _boxName = 'expensesCacheBox';
@@ -22,14 +17,14 @@ class ApiExpenseRepository implements IExpenseRepository {
   ApiExpenseRepository(this._apiClient);
 
   @override
-  Future<List<Expense>> getExpenses(String userId) async {
+  Future<ExpenseLoadResult> getExpenses(String userId) async {
     final box = await Hive.openBox(_boxName);
     final cacheKey = 'cached_expenses_$userId';
 
     try {
       final response = await _apiClient.get('/expenses');
       if (response.statusCode != 200) {
-        throw Exception('Failed to load expenses (${response.statusCode})');
+        throw appExceptionFromResponse(response);
       }
 
       final List<dynamic> jsonList = jsonDecode(response.body) as List<dynamic>;
@@ -48,20 +43,30 @@ class ApiExpenseRepository implements IExpenseRepository {
 
       await box.put(cacheKey, cacheData);
 
-      return expenses;
-    } catch (_) {
+      return ExpenseLoadResult(expenses: expenses);
+    } catch (e) {
+      final appError = e is AppException ? e : appExceptionFromError(e);
+      logAppException('ApiExpenseRepository.getExpenses', appError);
+
       final cachedData = box.get(cacheKey);
       if (cachedData != null) {
         final List<dynamic> rawList = cachedData;
-        return rawList.map((data) {
+        final cached = rawList.map((data) {
           final dto = ExpenseDto.fromMap(
             data['id'],
             Map<String, dynamic>.from(data),
           );
           return dto.toEntity();
         }).toList();
+
+        return ExpenseLoadResult(
+          expenses: cached,
+          isStale: true,
+          error: appError,
+        );
       }
-      return [];
+
+      throw appError;
     }
   }
 
@@ -70,16 +75,21 @@ class ApiExpenseRepository implements IExpenseRepository {
     final dto = ExpenseDto.fromEntity(expense);
     final response = await _apiClient.post('/expenses', dto.toApiJson());
     if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception('Failed to add expense (${response.statusCode})');
+      final error = appExceptionFromResponse(response);
+      logAppException('ApiExpenseRepository.addExpense', error);
+      throw error;
     }
   }
 
   @override
   Future<void> updateExpense(Expense expense) async {
     final dto = ExpenseDto.fromEntity(expense);
-    final response = await _apiClient.put('/expenses/${dto.id}', dto.toApiJson());
+    final response =
+        await _apiClient.put('/expenses/${dto.id}', dto.toApiJson());
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception('Failed to update expense (${response.statusCode})');
+      final error = appExceptionFromResponse(response);
+      logAppException('ApiExpenseRepository.updateExpense', error);
+      throw error;
     }
   }
 
@@ -87,7 +97,9 @@ class ApiExpenseRepository implements IExpenseRepository {
   Future<void> deleteExpense(String id) async {
     final response = await _apiClient.delete('/expenses/$id');
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception('Failed to delete expense (${response.statusCode})');
+      final error = appExceptionFromResponse(response);
+      logAppException('ApiExpenseRepository.deleteExpense', error);
+      throw error;
     }
   }
 }

@@ -82,9 +82,16 @@ class ExpenseDto {
   }
 
   // 6. DTO'yu API request body'sine çevirir (UserId sunucuda JWT'den atanır).
+  // API [Required] title ister; formda açıklama opsiyonel olduğu için
+  // boşsa kategori (veya sabit metin) title olarak gönderilir.
   Map<String, dynamic> toApiJson() {
+    final trimmed = description.trim();
+    final title = trimmed.isNotEmpty
+        ? trimmed
+        : (category.trim().isNotEmpty ? category.trim() : 'Harcama');
+
     return {
-      'title': description,
+      'title': title,
       'amount': amount,
       'date': DateTime.fromMillisecondsSinceEpoch(dateMilliseconds)
           .toUtc()
