@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:expense_tracker/core/errors/app_exception.dart';
 import 'package:expense_tracker/features/auth/data/repositories/api_auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -34,10 +35,26 @@ void main() {
     expect(api.requests.single.method, 'POST');
   });
 
-  test('login throws on non-200 and does not store a token', () async {
-    api.handler = (method, path, body) => http.Response('bad', 401);
+  test('login throws AppException with API detail and does not store a token',
+      () async {
+    api.handler = (method, path, body) => http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'title': 'Unauthorized',
+            'status': 401,
+            'detail': 'E-posta veya şifre hatalı.',
+            'traceId': 'auth-trace',
+          })),
+          401,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
 
-    await expectLater(repository.login('a@b.com', 'wrong'), throwsException);
+    await expectLater(
+      repository.login('a@b.com', 'wrong'),
+      throwsA(isA<AppException>()
+          .having((e) => e.kind, 'kind', AppErrorKind.unauthorized)
+          .having((e) => e.userMessage, 'message', contains('şifre'))
+          .having((e) => e.traceId, 'traceId', 'auth-trace')),
+    );
     expect(storage.token, isNull);
   });
 

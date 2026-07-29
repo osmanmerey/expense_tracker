@@ -1,11 +1,12 @@
-// lib/features/expenses/presentation/controllers/expense_controller.dart
-
 import 'package:get/get.dart';
-import '../../domain/repositories/i_expense_repository.dart';
-import '../../domain/entities/expense.dart';
-import '../../../auth/domain/repositories/i_auth_repository.dart';
 
-enum ViewState { loading, empty, error, success }
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../auth/domain/repositories/i_auth_repository.dart';
+import '../../domain/entities/expense.dart';
+import '../../domain/repositories/i_expense_repository.dart';
+
+enum ViewState { loading, empty, error, success, stale }
 
 class ExpenseController extends GetxController {
   final IExpenseRepository _expenseRepository;
@@ -13,7 +14,6 @@ class ExpenseController extends GetxController {
 
   ExpenseController(this._expenseRepository, this._authRepository);
 
-  // Observable Değişkenler (UI bu değişiklikleri dinleyecek)
   var viewState = ViewState.loading.obs;
   var expenses = <Expense>[].obs;
   var errorMessage = ''.obs;
@@ -21,34 +21,55 @@ class ExpenseController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadExpenses(); // Controller ayağa kalkarken verileri çek
+    loadExpenses();
   }
 
-  // EKSİK OLAN VE DURUMLARI YÖNETEN ANA METOT
   Future<void> loadExpenses() async {
     try {
       viewState.value = ViewState.loading;
       final userId = _authRepository.getCurrentUserId();
 
       if (userId == null) {
-        throw Exception("Kullanıcı bulunamadı");
+        throw const AppException(
+          kind: AppErrorKind.unauthorized,
+          userMessage: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
+        );
       }
 
-      final data = await _expenseRepository.getExpenses(userId);
+      final result = await _expenseRepository.getExpenses(userId);
 
-      if (data.isEmpty) {
+      if (result.isStale) {
+        expenses.value = result.expenses;
+        errorMessage.value = result.error?.userMessage ??
+            'Bağlantı yok. Gösterilen veriler güncel olmayabilir.';
+        viewState.value = ViewState.stale;
+        if (result.error != null) {
+          logAppException('ExpenseController.loadExpenses.stale', result.error!);
+        }
+        return;
+      }
+
+      if (result.expenses.isEmpty) {
+        expenses.clear();
         viewState.value = ViewState.empty;
       } else {
-        expenses.value = data;
+        expenses.value = result.expenses;
         viewState.value = ViewState.success;
       }
     } catch (e) {
-      errorMessage.value = e.toString();
+      final error = e is AppException
+          ? e
+          : AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
+              cause: e,
+            );
+      logAppException('ExpenseController.loadExpenses', error);
+      errorMessage.value = error.userMessage;
       viewState.value = ViewState.error;
     }
   }
 
-  // --- YENİ EKLENEN AKILLI KAYDETME METODU ---
   Future<void> saveExpense({
     String? existingId,
     required String amountText,
@@ -57,17 +78,25 @@ class ExpenseController extends GetxController {
     required String description,
   }) async {
     try {
-      // 1. Virgül sorununu çöz (12,50 girilirse 12.50 yap) ve sayıya çevir
       final cleanAmountText = amountText.replaceAll(',', '.');
       final amount = double.parse(cleanAmountText);
+      if (amount < 0.01) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Tutar en az 0,01 olmalıdır.',
+        );
+      }
 
-      // 2. Giriş yapan kullanıcının ID'sini kendi repository'nden al
       final userId = _authRepository.getCurrentUserId();
-      if (userId == null) throw Exception("Kullanıcı bulunamadı!");
+      if (userId == null) {
+        throw const AppException(
+          kind: AppErrorKind.unauthorized,
+          userMessage: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
+        );
+      }
 
-      // 3. Domain Entity'sini (Expense) oluştur (İş mantığı burada)
       final expense = Expense(
-        id: existingId ?? '', // Yeni kayıtsa boş bırak, Firebase kendi ID atayacak
+        id: existingId ?? '',
         userId: userId,
         amount: amount,
         category: category,
@@ -75,37 +104,49 @@ class ExpenseController extends GetxController {
         description: description,
       );
 
-      // 4. Duruma göre Ekle veya Güncelle
       if (existingId == null || existingId.isEmpty) {
         await _expenseRepository.addExpense(expense);
       } else {
         await _expenseRepository.updateExpense(expense);
       }
 
-      // 5. Listeyi yenile ve başarı mesajı göster
       await loadExpenses();
-      Get.back(); // Form sayfasını kapat
-      Get.snackbar('Başarılı', 'Harcama kaydedildi.', snackPosition: SnackPosition.BOTTOM);
-
+      Get.back();
+      Get.snackbar('Başarılı', 'Harcama kaydedildi.',
+          snackPosition: SnackPosition.BOTTOM);
     } catch (e) {
-      // Sayıya çevirme hatası veya başka bir hata olursa View çökmez, mesaj gösteririz
-      print("🔥 KAYDETME HATASI: $e");
-      Get.snackbar('Hata', 'Lütfen geçerli bir tutar girin.', snackPosition: SnackPosition.BOTTOM);
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.validation,
+              userMessage: 'Lütfen geçerli bir tutar girin.',
+            );
+      logAppException('ExpenseController.saveExpense', error);
+      Get.snackbar('Hata', error.userMessage,
+          snackPosition: SnackPosition.BOTTOM);
     }
   }
 
-  // TOPLAM TUTARI HESAPLA
   double get totalExpense {
     return expenses.fold(0, (sum, item) => sum + item.amount);
   }
 
-  // SİLME METODU
   Future<void> deleteExpense(String id) async {
     try {
       await _expenseRepository.deleteExpense(id);
       await loadExpenses();
     } catch (e) {
-      Get.snackbar("Hata", "Harcama silinemedi.");
+      final error = e is AppException
+          ? e
+          : AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Silme işlemi başarısız. Lütfen tekrar deneyin.',
+              cause: e,
+            );
+      logAppException('ExpenseController.deleteExpense', error);
+      Get.snackbar('Hata', error.userMessage,
+          snackPosition: SnackPosition.BOTTOM);
+      await loadExpenses();
     }
   }
 }

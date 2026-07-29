@@ -1,26 +1,24 @@
-// lib/features/expenses/data/repositories/mock_expense_repository.dart
-
 import 'dart:math';
+
 import '../../domain/entities/expense.dart';
+import '../../domain/repositories/expense_load_result.dart';
 import '../../domain/repositories/i_expense_repository.dart';
 
 class MockExpenseRepository implements IExpenseRepository {
-  // In-memory list to act as our fake database
   final List<Expense> _mockDatabase = [];
   final _random = Random();
 
   @override
-  Future<List<Expense>> getExpenses(String userId) async {
-    // Simulate a 2-second network delay
+  Future<ExpenseLoadResult> getExpenses(String userId) async {
     await Future.delayed(const Duration(seconds: 2));
 
-    // Simulate a random network error (20% chance) to test the error state
     if (_random.nextDouble() < 0.2) {
       throw Exception('Network error occurred while fetching expenses.');
     }
 
-    // Return expenses filtered by userId
-    return _mockDatabase.where((e) => e.userId == userId).toList();
+    return ExpenseLoadResult(
+      expenses: _mockDatabase.where((e) => e.userId == userId).toList(),
+    );
   }
 
   @override

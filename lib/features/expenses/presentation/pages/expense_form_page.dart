@@ -86,10 +86,23 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
             children: [
               TextFormField(
                 controller: _amountController,
-                decoration: const InputDecoration(labelText: 'Tutar (₺) (örn: 12.50 veya 12,50)'),
-                // Klavyede virgül ve noktanın çıkması için "decimal: true" eklendi
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (value) => value == null || value.isEmpty ? 'Lütfen bir tutar girin' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Tutar (₺) — yalnızca pozitif (örn: 12,50)',
+                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: false),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Lütfen bir tutar girin';
+                  }
+                  final parsed = double.tryParse(value.trim().replaceAll(',', '.'));
+                  if (parsed == null) {
+                    return 'Geçerli bir sayı girin';
+                  }
+                  if (parsed < 0.01) {
+                    return 'Tutar en az 0,01 olmalıdır (negatif/sıfır olamaz)';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -125,7 +138,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
               ElevatedButton(
                 onPressed: _saveExpense,
                 style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
-                child: const Text('Kaydet'),
+                child: const Text('Kaydet (pozitif tutar)'),
               )
             ],
           ),
