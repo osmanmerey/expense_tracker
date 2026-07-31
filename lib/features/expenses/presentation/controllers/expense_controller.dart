@@ -1,11 +1,14 @@
-// lib/features/expenses/presentation/controllers/expense_controller.dart
-
 import 'package:get/get.dart';
-import '../../domain/repositories/i_expense_repository.dart';
-import '../../domain/entities/expense.dart';
-import '../../../auth/domain/repositories/i_auth_repository.dart';
 
-enum ViewState { loading, empty, error, success }
+import '../../../../core/currency/app_currency.dart';
+import '../../../../core/currency/fixed_exchange_rates.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../auth/domain/repositories/i_auth_repository.dart';
+import '../../domain/entities/expense.dart';
+import '../../domain/repositories/i_expense_repository.dart';
+
+enum ViewState { loading, empty, error, success, stale }
 
 class ExpenseController extends GetxController {
   final IExpenseRepository _expenseRepository;
@@ -13,99 +16,194 @@ class ExpenseController extends GetxController {
 
   ExpenseController(this._expenseRepository, this._authRepository);
 
-  // Observable Değişkenler (UI bu değişiklikleri dinleyecek)
   var viewState = ViewState.loading.obs;
   var expenses = <Expense>[].obs;
   var errorMessage = ''.obs;
+  var isSaving = false.obs;
+
+  /// Display-only filter. Never mutates record currency.
+  final currencyFilter = Rxn<AppCurrency>();
 
   @override
   void onInit() {
     super.onInit();
-    loadExpenses(); // Controller ayağa kalkarken verileri çek
+    loadExpenses();
   }
 
-  // EKSİK OLAN VE DURUMLARI YÖNETEN ANA METOT
+  List<Expense> get visibleExpenses {
+    final filter = currencyFilter.value;
+    if (filter == null) return expenses.toList();
+    return expenses.where((e) => e.currency == filter).toList();
+  }
+
+  void setCurrencyFilter(AppCurrency? currency) {
+    currencyFilter.value = currency;
+  }
+
+  Iterable<({double amount, AppCurrency currency})> get _visibleAmountRows =>
+      visibleExpenses.map((e) => (amount: e.amount, currency: e.currency));
+
+  Map<AppCurrency, double> get totalsByCurrency =>
+      FixedExchangeRates.totalsByCurrency(_visibleAmountRows);
+
+  double get totalInTry => FixedExchangeRates.totalInTry(_visibleAmountRows);
+
   Future<void> loadExpenses() async {
     try {
       viewState.value = ViewState.loading;
       final userId = _authRepository.getCurrentUserId();
 
       if (userId == null) {
-        throw Exception("Kullanıcı bulunamadı");
+        throw const AppException(
+          kind: AppErrorKind.unauthorized,
+          userMessage: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
+        );
       }
 
-      final data = await _expenseRepository.getExpenses(userId);
+      final result = await _expenseRepository.getExpenses(userId);
 
-      if (data.isEmpty) {
+      if (result.isStale) {
+        expenses.value = result.expenses;
+        errorMessage.value = result.error?.userMessage ??
+            'Bağlantı yok. Gösterilen veriler güncel olmayabilir.';
+        viewState.value = ViewState.stale;
+        if (result.error != null) {
+          logAppException('ExpenseController.loadExpenses.stale', result.error!);
+        }
+        return;
+      }
+
+      if (result.expenses.isEmpty) {
+        expenses.clear();
         viewState.value = ViewState.empty;
       } else {
-        expenses.value = data;
+        expenses.value = result.expenses;
         viewState.value = ViewState.success;
       }
     } catch (e) {
-      errorMessage.value = e.toString();
+      final error = e is AppException
+          ? e
+          : AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.',
+              cause: e,
+            );
+      logAppException('ExpenseController.loadExpenses', error);
+      errorMessage.value = error.userMessage;
       viewState.value = ViewState.error;
     }
   }
 
-  // --- YENİ EKLENEN AKILLI KAYDETME METODU ---
   Future<void> saveExpense({
     String? existingId,
     required String amountText,
+    required AppCurrency currency,
     required String category,
     required DateTime date,
     required String description,
   }) async {
+    if (isSaving.value) return;
     try {
-      // 1. Virgül sorununu çöz (12,50 girilirse 12.50 yap) ve sayıya çevir
-      final cleanAmountText = amountText.replaceAll(',', '.');
-      final amount = double.parse(cleanAmountText);
+      isSaving.value = true;
 
-      // 2. Giriş yapan kullanıcının ID'sini kendi repository'nden al
+      final cleanAmountText = amountText.trim().replaceAll(',', '.');
+      if (cleanAmountText.isEmpty) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Lütfen bir tutar girin.',
+        );
+      }
+
+      final amount = double.tryParse(cleanAmountText);
+      if (amount == null) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Geçerli bir tutar girin.',
+        );
+      }
+      if (amount <= 0) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Tutar sıfır veya negatif olamaz.',
+        );
+      }
+      if (amount < 0.01) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Tutar en az 0,01 olmalıdır.',
+        );
+      }
+
+      if (category.trim().isEmpty) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Lütfen bir kategori seçin.',
+        );
+      }
+
       final userId = _authRepository.getCurrentUserId();
-      if (userId == null) throw Exception("Kullanıcı bulunamadı!");
+      if (userId == null) {
+        throw const AppException(
+          kind: AppErrorKind.unauthorized,
+          userMessage: 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.',
+        );
+      }
 
-      // 3. Domain Entity'sini (Expense) oluştur (İş mantığı burada)
       final expense = Expense(
-        id: existingId ?? '', // Yeni kayıtsa boş bırak, Firebase kendi ID atayacak
+        id: existingId ?? '',
         userId: userId,
         amount: amount,
+        currency: currency,
         category: category,
         date: date,
         description: description,
       );
 
-      // 4. Duruma göre Ekle veya Güncelle
       if (existingId == null || existingId.isEmpty) {
         await _expenseRepository.addExpense(expense);
       } else {
         await _expenseRepository.updateExpense(expense);
       }
 
-      // 5. Listeyi yenile ve başarı mesajı göster
       await loadExpenses();
-      Get.back(); // Form sayfasını kapat
-      Get.snackbar('Başarılı', 'Harcama kaydedildi.', snackPosition: SnackPosition.BOTTOM);
-
+      Get.back();
+      Get.snackbar(
+        'Kaydedildi',
+        'Harcama başarıyla kaydedildi.',
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 2),
+      );
     } catch (e) {
-      // Sayıya çevirme hatası veya başka bir hata olursa View çökmez, mesaj gösteririz
-      print("🔥 KAYDETME HATASI: $e");
-      Get.snackbar('Hata', 'Lütfen geçerli bir tutar girin.', snackPosition: SnackPosition.BOTTOM);
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.validation,
+              userMessage: 'Lütfen geçerli bir tutar girin.',
+            );
+      logAppException('ExpenseController.saveExpense', error);
+      Get.snackbar('Hata', error.userMessage,
+          snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isSaving.value = false;
     }
   }
 
-  // TOPLAM TUTARI HESAPLA
-  double get totalExpense {
-    return expenses.fold(0, (sum, item) => sum + item.amount);
-  }
-
-  // SİLME METODU
   Future<void> deleteExpense(String id) async {
     try {
       await _expenseRepository.deleteExpense(id);
       await loadExpenses();
     } catch (e) {
-      Get.snackbar("Hata", "Harcama silinemedi.");
+      final error = e is AppException
+          ? e
+          : AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Silme işlemi başarısız. Lütfen tekrar deneyin.',
+              cause: e,
+            );
+      logAppException('ExpenseController.deleteExpense', error);
+      Get.snackbar('Hata', error.userMessage,
+          snackPosition: SnackPosition.BOTTOM);
+      await loadExpenses();
     }
   }
 }

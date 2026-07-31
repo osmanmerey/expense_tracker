@@ -1,13 +1,19 @@
-// lib/core/constants/api_constants.dart
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Central API configuration.
-///
-/// Communication must go over HTTPS. Adjust [baseUrl] for your run target:
-/// - Web / desktop / iOS simulator: https://localhost:7270/api
-/// - Android emulator: https://10.0.2.2:7270/api
-/// - Physical device: https://YOUR_MACHINE_IP:7270/api
 class ApiConstants {
   ApiConstants._();
 
-  static const String baseUrl = 'https://localhost:7270/api';
+  /// - Web / Windows / iOS simulator: localhost
+  /// - Android emulator: 10.0.2.2 (host machine loopback)
+  static String get baseUrl {
+    if (kIsWeb) return 'http://localhost:5123/api';
+    if (Platform.isAndroid) return 'http://10.0.2.2:5123/api';
+    return 'http://localhost:5123/api';
+  }
+
+  /// Max wait for a single HTTP call before treating it as a timeout.
+  static const Duration requestTimeout = Duration(seconds: 15);
 }
