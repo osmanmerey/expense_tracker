@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
 
+import '../../../../core/currency/app_currency.dart';
+import '../../../../core/currency/fixed_exchange_rates.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../auth/domain/repositories/i_auth_repository.dart';
@@ -17,12 +19,34 @@ class ExpenseController extends GetxController {
   var viewState = ViewState.loading.obs;
   var expenses = <Expense>[].obs;
   var errorMessage = ''.obs;
+  var isSaving = false.obs;
+
+  /// Display-only filter. Never mutates record currency.
+  final currencyFilter = Rxn<AppCurrency>();
 
   @override
   void onInit() {
     super.onInit();
     loadExpenses();
   }
+
+  List<Expense> get visibleExpenses {
+    final filter = currencyFilter.value;
+    if (filter == null) return expenses.toList();
+    return expenses.where((e) => e.currency == filter).toList();
+  }
+
+  void setCurrencyFilter(AppCurrency? currency) {
+    currencyFilter.value = currency;
+  }
+
+  Iterable<({double amount, AppCurrency currency})> get _visibleAmountRows =>
+      visibleExpenses.map((e) => (amount: e.amount, currency: e.currency));
+
+  Map<AppCurrency, double> get totalsByCurrency =>
+      FixedExchangeRates.totalsByCurrency(_visibleAmountRows);
+
+  double get totalInTry => FixedExchangeRates.totalInTry(_visibleAmountRows);
 
   Future<void> loadExpenses() async {
     try {
@@ -73,17 +97,47 @@ class ExpenseController extends GetxController {
   Future<void> saveExpense({
     String? existingId,
     required String amountText,
+    required AppCurrency currency,
     required String category,
     required DateTime date,
     required String description,
   }) async {
+    if (isSaving.value) return;
     try {
-      final cleanAmountText = amountText.replaceAll(',', '.');
-      final amount = double.parse(cleanAmountText);
+      isSaving.value = true;
+
+      final cleanAmountText = amountText.trim().replaceAll(',', '.');
+      if (cleanAmountText.isEmpty) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Lütfen bir tutar girin.',
+        );
+      }
+
+      final amount = double.tryParse(cleanAmountText);
+      if (amount == null) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Geçerli bir tutar girin.',
+        );
+      }
+      if (amount <= 0) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Tutar sıfır veya negatif olamaz.',
+        );
+      }
       if (amount < 0.01) {
         throw const AppException(
           kind: AppErrorKind.validation,
           userMessage: 'Tutar en az 0,01 olmalıdır.',
+        );
+      }
+
+      if (category.trim().isEmpty) {
+        throw const AppException(
+          kind: AppErrorKind.validation,
+          userMessage: 'Lütfen bir kategori seçin.',
         );
       }
 
@@ -99,6 +153,7 @@ class ExpenseController extends GetxController {
         id: existingId ?? '',
         userId: userId,
         amount: amount,
+        currency: currency,
         category: category,
         date: date,
         description: description,
@@ -112,8 +167,12 @@ class ExpenseController extends GetxController {
 
       await loadExpenses();
       Get.back();
-      Get.snackbar('Başarılı', 'Harcama kaydedildi.',
-          snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Kaydedildi',
+        'Harcama başarıyla kaydedildi.',
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 2),
+      );
     } catch (e) {
       final error = e is AppException
           ? e
@@ -124,11 +183,9 @@ class ExpenseController extends GetxController {
       logAppException('ExpenseController.saveExpense', error);
       Get.snackbar('Hata', error.userMessage,
           snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isSaving.value = false;
     }
-  }
-
-  double get totalExpense {
-    return expenses.fold(0, (sum, item) => sum + item.amount);
   }
 
   Future<void> deleteExpense(String id) async {

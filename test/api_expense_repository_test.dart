@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:expense_tracker/core/currency/app_currency.dart';
 import 'package:expense_tracker/core/errors/app_exception.dart';
 import 'package:expense_tracker/features/expenses/data/repositories/api_expense_repository.dart';
 import 'package:expense_tracker/features/expenses/domain/entities/expense.dart';
@@ -37,6 +38,7 @@ void main() {
         id: id,
         userId: 'user-1',
         amount: 42.5,
+        currency: AppCurrency.usd,
         category: 'Food',
         date: DateTime.parse('2026-07-22T10:00:00Z'),
         description: 'Groceries',
@@ -154,7 +156,7 @@ void main() {
     expect(request.method, 'POST');
     expect(request.path, '/expenses');
     final sent = request.body as Map<String, dynamic>;
-    expect(sent['title'], 'Groceries');
+    expect(sent['title'], '[USD] Groceries');
     expect(sent['amount'], 42.5);
   });
 

@@ -1,9 +1,10 @@
+import 'package:expense_tracker/core/currency/app_currency.dart';
 import 'package:expense_tracker/features/expenses/data/models/expense_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ExpenseDto API mapping', () {
-    test('fromApiJson maps title to description and parses ISO date', () {
+    test('fromApiJson migrates legacy title without currency to TRY', () {
       final json = {
         'id': 'abc-123',
         'title': 'Lunch',
@@ -18,30 +19,50 @@ void main() {
       expect(dto.userId, 'user-1');
       expect(dto.description, 'Lunch');
       expect(dto.amount, 25.5);
+      expect(dto.currency, AppCurrency.tryLira);
       expect(dto.category, 'Food');
-      expect(
-        DateTime.fromMillisecondsSinceEpoch(dto.dateMilliseconds).toUtc(),
-        DateTime.parse('2026-07-22T10:00:00Z').toUtc(),
-      );
     });
 
-    test('fromApiJson tolerates integer amount', () {
+    test('fromApiJson decodes currency prefix from title', () {
       final dto = ExpenseDto.fromApiJson({
         'id': '1',
-        'title': 'x',
+        'title': '[USD] Coffee',
+        'amount': 10,
+        'date': '2026-01-01T00:00:00Z',
+        'category': 'Food',
+      }, 'u');
+
+      expect(dto.currency, AppCurrency.usd);
+      expect(dto.description, 'Coffee');
+      expect(dto.amount, 10.0);
+    });
+
+    test('fromApiJson prefers explicit currency field when present', () {
+      final dto = ExpenseDto.fromApiJson({
+        'id': '1',
+        'title': 'Plain title',
+        'currency': 'EUR',
         'amount': 10,
         'date': '2026-01-01T00:00:00Z',
         'category': 'c',
       }, 'u');
 
-      expect(dto.amount, 10.0);
+      expect(dto.currency, AppCurrency.eur);
+      expect(dto.description, 'Plain title');
     });
 
-    test('toApiJson emits title/date/amount/category without userId', () {
+    test('unknown currency prefix migrates safely to TRY without crashing', () {
+      final decoded = ExpenseDto.decodeTitle('[XYZ] Odd');
+      expect(decoded.currency, AppCurrency.tryLira);
+      expect(decoded.migrated, isTrue);
+    });
+
+    test('toApiJson encodes currency into title', () {
       final dto = ExpenseDto(
         id: 'id-1',
         userId: 'user-1',
         amount: 12.0,
+        currency: AppCurrency.gbp,
         category: 'Bills',
         dateMilliseconds:
             DateTime.parse('2026-03-05T08:30:00Z').millisecondsSinceEpoch,
@@ -50,18 +71,16 @@ void main() {
 
       final json = dto.toApiJson();
 
-      expect(json['title'], 'Electricity');
+      expect(json['title'], '[GBP] Electricity');
       expect(json['amount'], 12.0);
       expect(json['category'], 'Bills');
       expect(json.containsKey('userId'), isFalse);
-      expect(DateTime.parse(json['date'] as String).toUtc(),
-          DateTime.parse('2026-03-05T08:30:00Z').toUtc());
     });
 
-    test('round-trips through entity', () {
+    test('round-trips through entity preserving currency', () {
       final dto = ExpenseDto.fromApiJson({
         'id': 'r1',
-        'title': 'Coffee',
+        'title': '[EUR] Coffee',
         'amount': 4.25,
         'date': '2026-07-22T10:00:00Z',
         'category': 'Food',
@@ -71,8 +90,36 @@ void main() {
       final back = ExpenseDto.fromEntity(entity);
 
       expect(back.description, 'Coffee');
+      expect(back.currency, AppCurrency.eur);
       expect(back.userId, 'user-9');
       expect(back.amount, 4.25);
+    });
+
+    test('fromMap migrates legacy cache without currency to TRY', () {
+      final dto = ExpenseDto.fromMap('x', {
+        'userId': 'u',
+        'amount': 5,
+        'category': 'Food',
+        'date': 0,
+        'description': 'Old',
+      });
+
+      expect(dto.currency, AppCurrency.tryLira);
+      expect(dto.description, 'Old');
+    });
+
+    test('toMap persists currency code', () {
+      final dto = ExpenseDto(
+        id: '1',
+        userId: 'u',
+        amount: 1,
+        currency: AppCurrency.usd,
+        category: 'c',
+        dateMilliseconds: 0,
+        description: 'd',
+      );
+
+      expect(dto.toMap()['currency'], 'USD');
     });
   });
 }

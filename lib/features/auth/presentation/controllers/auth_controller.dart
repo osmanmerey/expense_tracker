@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
@@ -24,8 +23,7 @@ class AuthController extends GetxController {
     final cleanPassword = password.trim();
 
     if (cleanEmail.isEmpty || cleanPassword.isEmpty) {
-      Get.snackbar('Uyarı', 'Lütfen tüm alanları doldurun.',
-          snackPosition: SnackPosition.BOTTOM);
+      errorMessage.value = 'Lütfen tüm alanları doldurun.';
       return;
     }
 
@@ -39,14 +37,6 @@ class AuthController extends GetxController {
     if (success) {
       Get.find<ExpenseController>().loadExpenses();
       Get.offAll(() => const ExpensesPage());
-    } else {
-      Get.snackbar(
-        'Hata',
-        errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
     }
   }
 

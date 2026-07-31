@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/currency/app_currency.dart';
 import 'package:expense_tracker/core/errors/app_exception.dart';
 import 'package:expense_tracker/features/auth/domain/repositories/i_auth_repository.dart';
 import 'package:expense_tracker/features/expenses/domain/entities/expense.dart';
@@ -62,6 +63,7 @@ void main() {
           id: '1',
           userId: 'u1',
           amount: 10,
+          currency: AppCurrency.tryLira,
           category: 'Food',
           date: DateTime(2026, 1, 1),
           description: 'Cached',
