@@ -4,6 +4,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/problem_details.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../domain/models/forgot_password_result.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 
 class ApiAuthRepository implements IAuthRepository {
@@ -31,8 +32,13 @@ class ApiAuthRepository implements IAuthRepository {
       final token = data['token'] as String;
       final user = data['user'] as Map<String, dynamic>;
       final userId = user['id'].toString();
+      final userEmail = (user['email'] as String?)?.trim();
 
-      await _tokenStorage.saveSession(token: token, userId: userId);
+      await _tokenStorage.saveSession(
+        token: token,
+        userId: userId,
+        email: userEmail,
+      );
       return userId;
     } on AppException {
       rethrow;
@@ -77,4 +83,68 @@ class ApiAuthRepository implements IAuthRepository {
 
   @override
   String? getCurrentUserId() => _tokenStorage.userId;
+
+  @override
+  String? getCurrentUserEmail() => _tokenStorage.email;
+
+  @override
+  Future<ForgotPasswordResult> requestPasswordReset(String email) async {
+    try {
+      final response = await _apiClient.post(
+        '/auth/forgot-password',
+        {'email': email.trim()},
+        auth: false,
+      );
+
+      if (response.statusCode != 200) {
+        final error = appExceptionFromResponse(response);
+        logAppException('ApiAuthRepository.requestPasswordReset', error);
+        throw error;
+      }
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return ForgotPasswordResult(
+        message: (data['message'] as String?) ??
+            'E-posta kayıtlıysa şifre sıfırlama talimatları gönderildi.',
+        resetToken: data['resetToken'] as String?,
+      );
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      final error = appExceptionFromError(e);
+      logAppException('ApiAuthRepository.requestPasswordReset', error);
+      throw error;
+    }
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _apiClient.post(
+        '/auth/reset-password',
+        {
+          'email': email.trim(),
+          'token': token.trim(),
+          'newPassword': newPassword,
+        },
+        auth: false,
+      );
+
+      if (response.statusCode != 200) {
+        final error = appExceptionFromResponse(response);
+        logAppException('ApiAuthRepository.resetPassword', error);
+        throw error;
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      final error = appExceptionFromError(e);
+      logAppException('ApiAuthRepository.resetPassword', error);
+      throw error;
+    }
+  }
 }

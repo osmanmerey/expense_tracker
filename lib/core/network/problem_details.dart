@@ -149,7 +149,7 @@ String _userMessage(AppErrorKind kind, ProblemDetails? problem) {
     case AppErrorKind.validation:
       return 'Girdiğiniz bilgileri kontrol edin.';
     case AppErrorKind.unauthorized:
-      return 'E-posta veya şifre hatalı.';
+      return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
     case AppErrorKind.notFound:
       return 'Kayıt bulunamadı.';
     case AppErrorKind.conflict:

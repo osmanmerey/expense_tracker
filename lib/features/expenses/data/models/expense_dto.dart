@@ -1,5 +1,6 @@
 import '../../../../core/currency/app_currency.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/transaction_kind.dart';
 
 /// Maps domain [Expense] to API / Hive representations.
 ///
@@ -16,6 +17,7 @@ class ExpenseDto {
   final String category;
   final int dateMilliseconds;
   final String description;
+  final TransactionKind kind;
 
   ExpenseDto({
     required this.id,
@@ -25,6 +27,7 @@ class ExpenseDto {
     required this.category,
     required this.dateMilliseconds,
     required this.description,
+    this.kind = TransactionKind.expense,
   });
 
   /// Parses title encoding. Missing/unknown currency → TRY (safe migration).
@@ -66,6 +69,7 @@ class ExpenseDto {
   }
 
   factory ExpenseDto.fromMap(String documentId, Map<String, dynamic> map) {
+    final kind = TransactionKind.fromApi(map['kind']);
     final rawCurrency = map['currency'] as String?;
     final parsed = AppCurrency.tryParse(rawCurrency);
 
@@ -78,11 +82,10 @@ class ExpenseDto {
         category: map['category'] ?? '',
         dateMilliseconds: map['date'] ?? 0,
         description: map['description'] ?? '',
+        kind: kind,
       );
     }
 
-    // Legacy cache: currency missing — migrate with safe TRY default
-    // (also try decoding if description was stored with title prefix).
     final rawDescription = (map['description'] ?? '') as String;
     final decoded = decodeTitle(rawDescription);
 
@@ -94,6 +97,7 @@ class ExpenseDto {
       category: map['category'] ?? '',
       dateMilliseconds: map['date'] ?? 0,
       description: decoded.description,
+      kind: kind,
     );
   }
 
@@ -105,6 +109,7 @@ class ExpenseDto {
       'category': category,
       'date': dateMilliseconds,
       'description': description,
+      'kind': kind.apiValue,
     };
   }
 
@@ -117,6 +122,7 @@ class ExpenseDto {
       category: category,
       date: DateTime.fromMillisecondsSinceEpoch(dateMilliseconds),
       description: description,
+      kind: kind,
     );
   }
 
@@ -129,6 +135,7 @@ class ExpenseDto {
       category: expense.category,
       dateMilliseconds: expense.date.millisecondsSinceEpoch,
       description: expense.description,
+      kind: expense.kind,
     );
   }
 
@@ -146,10 +153,16 @@ class ExpenseDto {
       dateMilliseconds:
           DateTime.parse(json['date'] as String).millisecondsSinceEpoch,
       description: explicit != null ? rawTitle : decoded.description,
+      kind: TransactionKind.fromApi(json['kind']),
     );
   }
 
   Map<String, dynamic> toApiJson() {
+    // Send the user's calendar day as UTC noon so month budgets don't
+    // shift (e.g. TR midnight → previous UTC day/month).
+    final local = DateTime.fromMillisecondsSinceEpoch(dateMilliseconds);
+    final budgetDay = DateTime.utc(local.year, local.month, local.day, 12);
+
     return {
       'title': encodeTitle(
         description: description,
@@ -157,10 +170,9 @@ class ExpenseDto {
         category: category,
       ),
       'amount': amount,
-      'date': DateTime.fromMillisecondsSinceEpoch(dateMilliseconds)
-          .toUtc()
-          .toIso8601String(),
+      'date': budgetDay.toIso8601String(),
       'category': category,
+      'kind': kind.apiValue,
     };
   }
 }

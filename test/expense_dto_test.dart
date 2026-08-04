@@ -1,5 +1,6 @@
 import 'package:expense_tracker/core/currency/app_currency.dart';
 import 'package:expense_tracker/features/expenses/data/models/expense_dto.dart';
+import 'package:expense_tracker/features/expenses/domain/entities/transaction_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -21,6 +22,21 @@ void main() {
       expect(dto.amount, 25.5);
       expect(dto.currency, AppCurrency.tryLira);
       expect(dto.category, 'Food');
+      expect(dto.kind, TransactionKind.expense);
+    });
+
+    test('fromApiJson parses income kind', () {
+      final dto = ExpenseDto.fromApiJson({
+        'id': '1',
+        'title': '[TRY] Maaş',
+        'amount': 1000,
+        'date': '2026-01-01T00:00:00Z',
+        'category': 'Maaş',
+        'kind': 'Income',
+      }, 'u');
+
+      expect(dto.kind, TransactionKind.income);
+      expect(dto.toApiJson()['kind'], 'Income');
     });
 
     test('fromApiJson decodes currency prefix from title', () {
@@ -74,6 +90,7 @@ void main() {
       expect(json['title'], '[GBP] Electricity');
       expect(json['amount'], 12.0);
       expect(json['category'], 'Bills');
+      expect(json['kind'], 'Expense');
       expect(json.containsKey('userId'), isFalse);
     });
 
