@@ -158,6 +158,11 @@ class ExpenseDto {
   }
 
   Map<String, dynamic> toApiJson() {
+    // Send the user's calendar day as UTC noon so month budgets don't
+    // shift (e.g. TR midnight → previous UTC day/month).
+    final local = DateTime.fromMillisecondsSinceEpoch(dateMilliseconds);
+    final budgetDay = DateTime.utc(local.year, local.month, local.day, 12);
+
     return {
       'title': encodeTitle(
         description: description,
@@ -165,9 +170,7 @@ class ExpenseDto {
         category: category,
       ),
       'amount': amount,
-      'date': DateTime.fromMillisecondsSinceEpoch(dateMilliseconds)
-          .toUtc()
-          .toIso8601String(),
+      'date': budgetDay.toIso8601String(),
       'category': category,
       'kind': kind.apiValue,
     };

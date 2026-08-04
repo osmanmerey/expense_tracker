@@ -7,6 +7,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/l10n/l10n_ext.dart';
 import '../../../../core/notifications/budget_alert_coordinator.dart';
 import '../../../auth/domain/repositories/i_auth_repository.dart';
+import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/transaction_kind.dart';
 import '../../domain/repositories/i_expense_repository.dart';
@@ -39,11 +40,16 @@ class ExpenseController extends GetxController {
   final dateTo = Rxn<DateTime>();
   final sortMode = ExpenseSortMode.dateNewest.obs;
   final showChart = false.obs;
+  final showFiltersPanel = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    loadExpenses();
+    if (_authRepository.getCurrentUserId() != null) {
+      loadExpenses();
+    } else {
+      viewState.value = ViewState.empty;
+    }
   }
 
   bool get hasActiveListFilters =>
@@ -54,9 +60,10 @@ class ExpenseController extends GetxController {
       dateTo.value != null ||
       sortMode.value != ExpenseSortMode.dateNewest;
 
-  /// Filters shown in the sheet (kind chips stay on the main list).
+  /// Active filters shown in the Filters badge (includes kind chips).
   int get advancedFilterCount {
     var n = 0;
+    if (kindFilter.value != null) n++;
     if (currencyFilter.value != null) n++;
     if (searchQuery.value.trim().isNotEmpty) n++;
     if (dateFrom.value != null || dateTo.value != null) n++;
@@ -64,7 +71,16 @@ class ExpenseController extends GetxController {
     return n;
   }
 
+  void _refreshBudgetsIfPresent() {
+    if (Get.isRegistered<BudgetController>()) {
+      // ignore: unawaited_futures
+      Get.find<BudgetController>().loadBudgets();
+    }
+  }
+
   void toggleChart() => showChart.value = !showChart.value;
+
+  void toggleFiltersPanel() => showFiltersPanel.value = !showFiltersPanel.value;
 
   List<Expense> get visibleExpenses {
     Iterable<Expense> list = expenses;
@@ -82,8 +98,9 @@ class ExpenseController extends GetxController {
     final query = searchQuery.value.trim().toLowerCase();
     if (query.isNotEmpty) {
       list = list.where((e) {
+        final kindEn = e.kind == TransactionKind.income ? 'income' : 'expense';
         final haystack =
-            '${e.category} ${e.description} ${e.currency.code} ${e.kind.labelTr}'
+            '${e.category} ${e.description} ${e.currency.code} ${e.kind.labelTr} $kindEn'
                 .toLowerCase();
         return haystack.contains(query);
       });
@@ -311,6 +328,7 @@ class ExpenseController extends GetxController {
       }
 
       await loadExpenses();
+      _refreshBudgetsIfPresent();
       if (kind == TransactionKind.expense) {
         // Fire-and-forget: budget over-limit local alert if enabled.
         // ignore: unawaited_futures
@@ -343,6 +361,7 @@ class ExpenseController extends GetxController {
     try {
       await _expenseRepository.deleteExpense(id);
       await loadExpenses();
+      _refreshBudgetsIfPresent();
     } catch (e) {
       final error = e is AppException
           ? e

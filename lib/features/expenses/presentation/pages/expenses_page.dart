@@ -128,12 +128,9 @@ class ExpensesPage extends StatelessWidget {
 
             case ViewState.stale:
             case ViewState.success:
-              final visible = controller.visibleExpenses;
-              final isStale = controller.viewState.value == ViewState.stale;
               return _ExpensesScrollBody(
                 controller: controller,
-                visible: visible,
-                isStale: isStale,
+                isStale: controller.viewState.value == ViewState.stale,
                 theme: theme,
                 colors: colors,
                 categoryIcon: _categoryIcon,
@@ -176,7 +173,6 @@ class ExpensesPage extends StatelessWidget {
 
 class _ExpensesScrollBody extends StatelessWidget {
   final ExpenseController controller;
-  final List<Expense> visible;
   final bool isStale;
   final ThemeData theme;
   final ColorScheme colors;
@@ -185,7 +181,6 @@ class _ExpensesScrollBody extends StatelessWidget {
 
   const _ExpensesScrollBody({
     required this.controller,
-    required this.visible,
     required this.isStale,
     required this.theme,
     required this.colors,
@@ -230,62 +225,59 @@ class _ExpensesScrollBody extends StatelessWidget {
               color: colors.surfaceContainerHigh,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Builder(
-                  builder: (_) {
-                    final expenseTry = controller.totalInTry;
-                    final incomeTry = controller.incomeTotalInTry;
-                    final netTry = controller.netTotalInTry;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.netTotalLabel,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                child: Obx(() {
+                  final expenseTry = controller.totalInTry;
+                  final incomeTry = controller.incomeTotalInTry;
+                  final netTry = controller.netTotalInTry;
+                  final count = controller.visibleExpenses.length;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.netTotalLabel,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          AppCurrency.tryLira.format(netTry),
-                          style: AppTypography.price(
-                            fontSize: 28,
-                            color: netTry >= 0
-                                ? colors.primary
-                                : colors.error,
-                            brightness: brightness,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppCurrency.tryLira.format(netTry),
+                        style: AppTypography.price(
+                          fontSize: 28,
+                          color: netTry >= 0 ? colors.primary : colors.error,
+                          brightness: brightness,
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _SummaryStat(
-                                label: l10n.income,
-                                value: AppCurrency.tryLira.format(incomeTry),
-                                color: colors.primary,
-                              ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SummaryStat(
+                              label: l10n.income,
+                              value: AppCurrency.tryLira.format(incomeTry),
+                              color: colors.primary,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _SummaryStat(
-                                label: l10n.expense,
-                                value: AppCurrency.tryLira.format(expenseTry),
-                                color: colors.error,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${l10n.fxRatesHint} · ${l10n.recordsCount(visible.length)}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
                           ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _SummaryStat(
+                              label: l10n.expense,
+                              value: AppCurrency.tryLira.format(expenseTry),
+                              color: colors.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${l10n.fxRatesHint} · ${l10n.recordsCount(count)}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  );
+                }),
               ),
             ),
           ),
@@ -304,27 +296,26 @@ class _ExpensesScrollBody extends StatelessWidget {
                             FilterChip(
                               label: Text(l10n.kindAll),
                               selected: kind == null,
-                              onSelected: (_) =>
-                                  controller.setKindFilter(null),
+                              onSelected: (selected) {
+                                if (selected) controller.setKindFilter(null);
+                              },
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
                               label: Text(l10n.expense),
                               selected: kind == TransactionKind.expense,
-                              onSelected: (_) => controller.setKindFilter(
-                                kind == TransactionKind.expense
-                                    ? null
-                                    : TransactionKind.expense,
+                              onSelected: (selected) =>
+                                  controller.setKindFilter(
+                                selected ? TransactionKind.expense : null,
                               ),
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
                               label: Text(l10n.income),
                               selected: kind == TransactionKind.income,
-                              onSelected: (_) => controller.setKindFilter(
-                                kind == TransactionKind.income
-                                    ? null
-                                    : TransactionKind.income,
+                              onSelected: (selected) =>
+                                  controller.setKindFilter(
+                                selected ? TransactionKind.income : null,
                               ),
                             ),
                           ],
@@ -334,12 +325,17 @@ class _ExpensesScrollBody extends StatelessWidget {
                   ),
                   Obx(() {
                     final count = controller.advancedFilterCount;
+                    final open = controller.showFiltersPanel.value;
                     return TextButton.icon(
-                      onPressed: () => _openFiltersSheet(context),
+                      onPressed: controller.toggleFiltersPanel,
                       icon: Badge(
                         isLabelVisible: count > 0,
                         label: Text('$count'),
-                        child: const Icon(Icons.tune, size: 20),
+                        child: Icon(
+                          Icons.tune,
+                          size: 20,
+                          color: open ? colors.primary : null,
+                        ),
                       ),
                       label: Text(
                         count > 0
@@ -352,21 +348,28 @@ class _ExpensesScrollBody extends StatelessWidget {
               ),
             ),
           ),
-          Obx(() {
-            if (!controller.showChart.value) {
-              return SliverToBoxAdapter(
-                child: Align(
+          // Obx must be *inside* SliverToBoxAdapter (not a sliver root).
+          SliverToBoxAdapter(
+            child: Obx(() {
+              if (!controller.showFiltersPanel.value) {
+                return const SizedBox.shrink();
+              }
+              return _FiltersPanel(controller: controller);
+            }),
+          ),
+          SliverToBoxAdapter(
+            child: Obx(() {
+              if (!controller.showChart.value) {
+                return Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: controller.toggleChart,
                     icon: const Icon(Icons.pie_chart_outline, size: 18),
                     label: Text(l10n.showChart),
                   ),
-                ),
-              );
-            }
-            return SliverToBoxAdapter(
-              child: Column(
+                );
+              }
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Align(
@@ -381,129 +384,122 @@ class _ExpensesScrollBody extends StatelessWidget {
                     expenses: controller.visibleExpenseOnly,
                   ),
                 ],
-              ),
-            );
-          }),
+              );
+            }),
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: 4)),
-          if (visible.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 48),
-                child: Center(
-                  child: Text(
-                    controller.hasActiveListFilters
-                        ? l10n.noFilterMatches
-                        : l10n.noCurrencyMatches,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+          SliverToBoxAdapter(
+            child: Obx(() {
+              final visible = controller.visibleExpenses;
+              if (visible.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 48),
+                  child: Center(
+                    child: Text(
+                      controller.hasActiveListFilters
+                          ? l10n.noFilterMatches
+                          : l10n.noCurrencyMatches,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              ),
-            )
-          else
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final expense = visible[index];
-                  return Dismissible(
-                    key: Key(expense.id),
-                    direction: DismissDirection.endToStart,
-                    confirmDismiss: (_) => confirmDelete(context, expense),
-                    background: Container(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.error,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Icon(Icons.delete_outline, color: colors.onError),
-                    ),
-                    onDismissed: (_) async {
-                      await controller.deleteExpense(expense.id);
-                      Get.snackbar(
-                        l10n.deleted,
-                        l10n.expenseDeleted,
-                        snackPosition: SnackPosition.BOTTOM,
-                        duration: const Duration(seconds: 2),
-                      );
-                    },
-                    child: Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
+                );
+              }
+              return Column(
+                children: [
+                  for (final expense in visible)
+                    Dismissible(
+                      key: Key(expense.id),
+                      direction: DismissDirection.endToStart,
+                      confirmDismiss: (_) => confirmDelete(context, expense),
+                      background: Container(
+                        margin: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 6,
                         ),
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.categoryColor(
+                        decoration: BoxDecoration(
+                          color: colors.error,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child:
+                            Icon(Icons.delete_outline, color: colors.onError),
+                      ),
+                      onDismissed: (_) async {
+                        await controller.deleteExpense(expense.id);
+                        Get.snackbar(
+                          l10n.deleted,
+                          l10n.expenseDeleted,
+                          snackPosition: SnackPosition.BOTTOM,
+                          duration: const Duration(seconds: 2),
+                        );
+                      },
+                      child: Card(
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: AppColors.categoryColor(
+                              expense.category,
+                              brightness: brightness,
+                            ).withValues(alpha: 0.18),
+                            foregroundColor: AppColors.categoryColor(
+                              expense.category,
+                              brightness: brightness,
+                            ),
+                            child:
+                                Icon(categoryIcon(expense.category), size: 22),
+                          ),
+                          title: Text(
                             expense.category,
-                            brightness: brightness,
-                          ).withValues(alpha: 0.18),
-                          foregroundColor: AppColors.categoryColor(
-                            expense.category,
-                            brightness: brightness,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
+                            ),
                           ),
-                          child: Icon(categoryIcon(expense.category), size: 22),
-                        ),
-                        title: Text(
-                          expense.category,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colors.onSurface,
+                          subtitle: Text(
+                            [
+                              expense.kind.label(l10n),
+                              '${expense.date.day}.${expense.date.month}.${expense.date.year}',
+                              expense.currency.code,
+                              if (expense.description.trim().isNotEmpty)
+                                expense.description.trim(),
+                            ].join(' · '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                        subtitle: Text(
-                          [
-                            expense.kind.label(l10n),
-                            '${expense.date.day}.${expense.date.month}.${expense.date.year}',
-                            expense.currency.code,
-                            if (expense.description.trim().isNotEmpty)
-                              expense.description.trim(),
-                          ].join(' · '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+                          trailing: Text(
+                            '${expense.kind == TransactionKind.income ? '+' : '-'}${expense.currency.format(expense.amount)}',
+                            textAlign: TextAlign.right,
+                            style: AppTypography.price(
+                              fontSize: 16,
+                              brightness: brightness,
+                              color: expense.kind == TransactionKind.income
+                                  ? colors.primary
+                                  : colors.error,
+                            ),
                           ),
-                        ),
-                        trailing: Text(
-                          '${expense.kind == TransactionKind.income ? '+' : '-'}${expense.currency.format(expense.amount)}',
-                          textAlign: TextAlign.right,
-                          style: AppTypography.price(
-                            fontSize: 16,
-                            brightness: brightness,
-                            color: expense.kind == TransactionKind.income
-                                ? colors.primary
-                                : colors.error,
+                          onTap: () => Get.toNamed(
+                            AppRoutes.expenseForm,
+                            arguments: expense,
                           ),
-                        ),
-                        onTap: () => Get.toNamed(
-                          AppRoutes.expenseForm,
-                          arguments: expense,
                         ),
                       ),
                     ),
-                  );
-                },
-                childCount: visible.length,
-              ),
-            ),
+                ],
+              );
+            }),
+          ),
           SliverToBoxAdapter(child: SizedBox(height: bottomPad)),
         ],
       ),
-    );
-  }
-
-  Future<void> _openFiltersSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => _FiltersSheet(controller: controller),
     );
   }
 }
@@ -544,16 +540,17 @@ class _SummaryStat extends StatelessWidget {
   }
 }
 
-class _FiltersSheet extends StatefulWidget {
+/// Inline filter panel (avoids Flutter web modal-bottom-sheet layout bugs).
+class _FiltersPanel extends StatefulWidget {
   final ExpenseController controller;
 
-  const _FiltersSheet({required this.controller});
+  const _FiltersPanel({required this.controller});
 
   @override
-  State<_FiltersSheet> createState() => _FiltersSheetState();
+  State<_FiltersPanel> createState() => _FiltersPanelState();
 }
 
-class _FiltersSheetState extends State<_FiltersSheet> {
+class _FiltersPanelState extends State<_FiltersPanel> {
   late final TextEditingController _searchController;
 
   @override
@@ -596,20 +593,15 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     final l10n = context.l10n;
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
-      child: SingleChildScrollView(
+    return Material(
+      color: colors.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              l10n.filters,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
             TextField(
               controller: _searchController,
               onChanged: controller.setSearchQuery,
@@ -617,6 +609,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               decoration: InputDecoration(
                 hintText: l10n.searchHint,
                 prefixIcon: const Icon(Icons.search),
+                isDense: true,
                 suffixIcon: Obx(() {
                   if (controller.searchQuery.value.isEmpty) {
                     return const SizedBox.shrink();
@@ -631,9 +624,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 }),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(l10n.currency, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Obx(() {
               final selected = controller.currencyFilter.value;
               return Wrap(
@@ -643,20 +636,23 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   FilterChip(
                     label: Text(l10n.currencyAll),
                     selected: selected == null,
-                    onSelected: (_) => controller.setCurrencyFilter(null),
+                    onSelected: (selectedChip) {
+                      if (selectedChip) controller.setCurrencyFilter(null);
+                    },
                   ),
                   for (final c in AppCurrency.values)
                     FilterChip(
                       label: Text(c.code),
                       selected: selected == c,
-                      onSelected: (_) => controller.setCurrencyFilter(
-                        selected == c ? null : c,
+                      onSelected: (selectedChip) =>
+                          controller.setCurrencyFilter(
+                        selectedChip ? c : null,
                       ),
                     ),
                 ],
               );
             }),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Obx(() {
               final from = controller.dateFrom.value;
               final to = controller.dateTo.value;
@@ -685,9 +681,12 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 ],
               );
             }),
-            const SizedBox(height: 12),
-            Text(l10n.sortLabel, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            Text(
+              l10n.sortLabel,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 6),
             Obx(() {
               final mode = controller.sortMode.value;
               final options = [
@@ -704,27 +703,22 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     ChoiceChip(
                       label: Text(entry.$2),
                       selected: mode == entry.$1,
-                      onSelected: (_) => controller.setSortMode(entry.$1),
+                      onSelected: (selected) {
+                        if (selected) controller.setSortMode(entry.$1);
+                      },
                     ),
                 ],
               );
             }),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    controller.clearAdvancedFilters();
-                  },
-                  child: Text(l10n.clearFilters),
-                ),
-                const Spacer(),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.applyFilters),
-                ),
-              ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  _searchController.clear();
+                  controller.clearListFilters();
+                },
+                child: Text(l10n.clearFilters),
+              ),
             ),
           ],
         ),

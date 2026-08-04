@@ -22,16 +22,30 @@ class BudgetDto {
   });
 
   factory BudgetDto.fromApiJson(Map<String, dynamic> json) {
+    final limit = _asDouble(json['limitAmount']);
+    final spent = _asDouble(json['spentAmount']);
+    final remaining = json.containsKey('remainingAmount')
+        ? _asDouble(json['remainingAmount'])
+        : limit - spent;
+    final over = json['isOverBudget'] is bool
+        ? json['isOverBudget'] as bool
+        : spent > limit;
+
     return BudgetDto(
       id: json['id']?.toString() ?? '',
       category: (json['category'] ?? '') as String,
-      limitAmount: (json['limitAmount'] ?? 0).toDouble(),
+      limitAmount: limit,
       year: (json['year'] as num?)?.toInt() ?? 0,
       month: (json['month'] as num?)?.toInt() ?? 0,
-      spentAmount: (json['spentAmount'] ?? 0).toDouble(),
-      remainingAmount: (json['remainingAmount'] ?? 0).toDouble(),
-      isOverBudget: (json['isOverBudget'] ?? false) as bool,
+      spentAmount: spent,
+      remainingAmount: remaining,
+      isOverBudget: over,
     );
+  }
+
+  static double _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('$value') ?? 0;
   }
 
   Budget toEntity() => Budget(

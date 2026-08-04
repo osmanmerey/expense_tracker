@@ -9,9 +9,14 @@ import '../../../../core/widgets/animated_mesh_background.dart';
 import '../../domain/entities/budget.dart';
 import '../controllers/budget_controller.dart';
 
-class BudgetsPage extends StatelessWidget {
+class BudgetsPage extends StatefulWidget {
   const BudgetsPage({super.key});
 
+  @override
+  State<BudgetsPage> createState() => _BudgetsPageState();
+}
+
+class _BudgetsPageState extends State<BudgetsPage> {
   static const _monthNames = [
     'Ocak',
     'Şubat',
@@ -26,6 +31,17 @@ class BudgetsPage extends StatelessWidget {
     'Kasım',
     'Aralık',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Refresh spent totals whenever the page is opened (after new expenses).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.isRegistered<BudgetController>()) {
+        Get.find<BudgetController>().loadBudgets();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
