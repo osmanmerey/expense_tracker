@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../auth/session_guard.dart';
 import '../constants/api_constants.dart';
 import '../errors/app_exception.dart';
 import '../storage/token_storage.dart';
@@ -82,6 +84,10 @@ class ApiClient {
           );
       }
 
+      if (auth && response.statusCode == 401) {
+        _notifySessionExpired();
+      }
+
       return response;
     } on AppException {
       rethrow;
@@ -90,6 +96,12 @@ class ApiClient {
       _log(method, path, mapped);
       throw mapped;
     }
+  }
+
+  void _notifySessionExpired() {
+    if (!Get.isRegistered<SessionGuard>()) return;
+    // ignore: unawaited_futures
+    Get.find<SessionGuard>().onUnauthorized();
   }
 
   void _log(String method, String path, AppException error) {

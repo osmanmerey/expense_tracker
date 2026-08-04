@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/currency/app_currency.dart';
-import '../../../../core/currency/fixed_exchange_rates.dart';
-import '../../../../core/settings/app_settings_controller.dart';
+import '../../../../core/l10n/l10n_ext.dart';
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/animated_mesh_background.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/transaction_kind.dart';
 import '../controllers/expense_controller.dart';
 import '../widgets/category_pie_chart.dart';
-import 'expense_form_page.dart';
 
 class ExpensesPage extends StatelessWidget {
   const ExpensesPage({super.key});
@@ -33,25 +33,20 @@ class ExpensesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<ExpenseController>();
-    final settings = Get.find<AppSettingsController>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
-        title: const Text('Harcamalarım'),
+        title: Text(l10n.transactionsTitle),
         actions: [
-          Obx(() {
-            final dark = settings.themeMode.value == ThemeMode.dark;
-            return IconButton(
-              tooltip: dark ? 'Açık tema' : 'Koyu tema',
-              onPressed: () => settings.toggleDarkMode(),
-              icon: Icon(
-                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              ),
-            );
-          }),
+          IconButton(
+            tooltip: l10n.tooltipSettings,
+            onPressed: () => Get.toNamed(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
         ],
       ),
       body: AnimatedMeshBackground(
@@ -71,16 +66,25 @@ class ExpensesPage extends StatelessWidget {
                           size: 56, color: colors.error),
                       const SizedBox(height: 16),
                       Text(
-                        controller.errorMessage.value,
+                        l10n.connectionErrorTitle,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
+                        style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.onSurface,
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      Text(
+                        controller.errorMessage.value,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                       const SizedBox(height: 20),
-                      FilledButton(
+                      FilledButton.icon(
                         onPressed: () => controller.loadExpenses(),
-                        child: const Text('Tekrar Dene'),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(l10n.retry),
                       ),
                     ],
                   ),
@@ -98,14 +102,14 @@ class ExpensesPage extends StatelessWidget {
                           size: 72, color: colors.outline),
                       const SizedBox(height: 16),
                       Text(
-                        'Henüz harcama yok',
+                        l10n.noRecordsYet,
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'İlk harcamanı ekleyerek takibe başla.',
+                        l10n.noRecordsHint,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -113,9 +117,9 @@ class ExpensesPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       FilledButton.icon(
-                        onPressed: () => Get.to(() => const ExpenseFormPage()),
+                        onPressed: () => Get.toNamed(AppRoutes.expenseForm),
                         icon: const Icon(Icons.add),
-                        label: const Text('Harcama Ekle'),
+                        label: Text(l10n.addRecord),
                       ),
                     ],
                   ),
@@ -139,29 +143,30 @@ class ExpensesPage extends StatelessWidget {
         }),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Get.to(() => const ExpenseFormPage()),
+        onPressed: () => Get.toNamed(AppRoutes.expenseForm),
         icon: const Icon(Icons.add),
-        label: const Text('Ekle'),
+        label: Text(l10n.add),
       ),
     );
   }
 
   Future<bool?> _confirmDelete(BuildContext context, Expense expense) {
+    final l10n = context.l10n;
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Harcamayı sil'),
+        title: Text(l10n.deleteExpenseTitle),
         content: Text(
-          '"${expense.category}" (${expense.currency.code}) kaydını silmek istediğine emin misin?',
+          l10n.deleteExpenseBody(expense.category, expense.currency.code),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sil'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -169,7 +174,6 @@ class ExpensesPage extends StatelessWidget {
   }
 }
 
-/// Single vertical scroll: summary + filters + chart + expense rows.
 class _ExpensesScrollBody extends StatelessWidget {
   final ExpenseController controller;
   final List<Expense> visible;
@@ -193,6 +197,7 @@ class _ExpensesScrollBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = theme.brightness;
     final bottomPad = MediaQuery.paddingOf(context).bottom + 96;
+    final l10n = context.l10n;
 
     return RefreshIndicator(
       onRefresh: () => controller.loadExpenses(),
@@ -204,7 +209,7 @@ class _ExpensesScrollBody extends StatelessWidget {
               child: MaterialBanner(
                 content: Text(
                   controller.errorMessage.value.isEmpty
-                      ? 'Bağlantı yok. Gösterilen veriler güncel olmayabilir.'
+                      ? l10n.staleDataMessage
                       : controller.errorMessage.value,
                 ),
                 leading: Icon(
@@ -215,7 +220,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                 actions: [
                   TextButton(
                     onPressed: () => controller.loadExpenses(),
-                    child: const Text('Tekrar Dene'),
+                    child: Text(l10n.retry),
                   ),
                 ],
               ),
@@ -227,70 +232,55 @@ class _ExpensesScrollBody extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                 child: Builder(
                   builder: (_) {
-                    final totals = controller.totalsByCurrency;
-                    final totalTry = controller.totalInTry;
+                    final expenseTry = controller.totalInTry;
+                    final incomeTry = controller.incomeTotalInTry;
+                    final netTry = controller.netTotalInTry;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Genel toplam',
+                          l10n.netTotalLabel,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          AppCurrency.tryLira.format(totalTry),
+                          AppCurrency.tryLira.format(netTry),
                           style: AppTypography.price(
-                            fontSize: 26,
-                            color: colors.onSurface,
+                            fontSize: 28,
+                            color: netTry >= 0
+                                ? colors.primary
+                                : colors.error,
                             brightness: brightness,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          FixedExchangeRates.totalLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
                         const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                        Row(
                           children: [
-                            for (final c in AppCurrency.values)
-                              if ((totals[c] ?? 0) > 0)
-                                _CurrencyChip(
-                                  label: '${c.code} ${c.format(totals[c]!)}',
-                                  color: colors,
-                                ),
+                            Expanded(
+                              child: _SummaryStat(
+                                label: l10n.income,
+                                value: AppCurrency.tryLira.format(incomeTry),
+                                color: colors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _SummaryStat(
+                                label: l10n.expense,
+                                value: AppCurrency.tryLira.format(expenseTry),
+                                color: colors.error,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 14,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                FixedExchangeRates.disclosure,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${visible.length} kayıt',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          '${l10n.fxRatesHint} · ${l10n.recordsCount(visible.length)}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     );
@@ -300,47 +290,110 @@ class _ExpensesScrollBody extends StatelessWidget {
             ),
           ),
           SliverToBoxAdapter(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: Builder(
-                builder: (_) {
-                  final selected = controller.currencyFilter.value;
-                  return Row(
-                    children: [
-                      FilterChip(
-                        label: const Text('Tümü'),
-                        selected: selected == null,
-                        onSelected: (_) => controller.setCurrencyFilter(null),
-                      ),
-                      const SizedBox(width: 8),
-                      for (final c in AppCurrency.values) ...[
-                        FilterChip(
-                          label: Text(c.code),
-                          selected: selected == c,
-                          onSelected: (_) => controller.setCurrencyFilter(
-                            selected == c ? null : c,
-                          ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Obx(() {
+                      final kind = controller.kindFilter.value;
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            FilterChip(
+                              label: Text(l10n.kindAll),
+                              selected: kind == null,
+                              onSelected: (_) =>
+                                  controller.setKindFilter(null),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: Text(l10n.expense),
+                              selected: kind == TransactionKind.expense,
+                              onSelected: (_) => controller.setKindFilter(
+                                kind == TransactionKind.expense
+                                    ? null
+                                    : TransactionKind.expense,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: Text(l10n.income),
+                              selected: kind == TransactionKind.income,
+                              onSelected: (_) => controller.setKindFilter(
+                                kind == TransactionKind.income
+                                    ? null
+                                    : TransactionKind.income,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                      ],
-                    ],
-                  );
-                },
+                      );
+                    }),
+                  ),
+                  Obx(() {
+                    final count = controller.advancedFilterCount;
+                    return TextButton.icon(
+                      onPressed: () => _openFiltersSheet(context),
+                      icon: Badge(
+                        isLabelVisible: count > 0,
+                        label: Text('$count'),
+                        child: const Icon(Icons.tune, size: 20),
+                      ),
+                      label: Text(
+                        count > 0
+                            ? l10n.filtersActive(count)
+                            : l10n.filters,
+                      ),
+                    );
+                  }),
+                ],
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: CategoryPieChart(expenses: visible),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          Obx(() {
+            if (!controller.showChart.value) {
+              return SliverToBoxAdapter(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: controller.toggleChart,
+                    icon: const Icon(Icons.pie_chart_outline, size: 18),
+                    label: Text(l10n.showChart),
+                  ),
+                ),
+              );
+            }
+            return SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: controller.toggleChart,
+                      icon: const Icon(Icons.pie_chart, size: 18),
+                      label: Text(l10n.hideChart),
+                    ),
+                  ),
+                  CategoryPieChart(
+                    expenses: controller.visibleExpenseOnly,
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SliverToBoxAdapter(child: SizedBox(height: 4)),
           if (visible.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 32, 24, 48),
                 child: Center(
                   child: Text(
-                    'Bu para biriminde kayıt yok.',
+                    controller.hasActiveListFilters
+                        ? l10n.noFilterMatches
+                        : l10n.noCurrencyMatches,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -373,8 +426,8 @@ class _ExpensesScrollBody extends StatelessWidget {
                     onDismissed: (_) async {
                       await controller.deleteExpense(expense.id);
                       Get.snackbar(
-                        'Silindi',
-                        'Harcama başarıyla silindi.',
+                        l10n.deleted,
+                        l10n.expenseDeleted,
                         snackPosition: SnackPosition.BOTTOM,
                         duration: const Duration(seconds: 2),
                       );
@@ -405,6 +458,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                         ),
                         subtitle: Text(
                           [
+                            expense.kind.label(l10n),
                             '${expense.date.day}.${expense.date.month}.${expense.date.year}',
                             expense.currency.code,
                             if (expense.description.trim().isNotEmpty)
@@ -417,16 +471,19 @@ class _ExpensesScrollBody extends StatelessWidget {
                           ),
                         ),
                         trailing: Text(
-                          expense.currency.format(expense.amount),
+                          '${expense.kind == TransactionKind.income ? '+' : '-'}${expense.currency.format(expense.amount)}',
                           textAlign: TextAlign.right,
                           style: AppTypography.price(
                             fontSize: 16,
                             brightness: brightness,
-                            color: colors.onSurface,
+                            color: expense.kind == TransactionKind.income
+                                ? colors.primary
+                                : colors.error,
                           ),
                         ),
-                        onTap: () => Get.to(
-                          () => ExpenseFormPage(expenseToEdit: expense),
+                        onTap: () => Get.toNamed(
+                          AppRoutes.expenseForm,
+                          arguments: expense,
                         ),
                       ),
                     ),
@@ -440,29 +497,237 @@ class _ExpensesScrollBody extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _openFiltersSheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => _FiltersSheet(controller: controller),
+    );
+  }
 }
 
-class _CurrencyChip extends StatelessWidget {
+class _SummaryStat extends StatelessWidget {
   final String label;
-  final ColorScheme color;
+  final String value;
+  final Color color;
 
-  const _CurrencyChip({required this.label, required this.color});
+  const _SummaryStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.outline),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: color.onSurface,
-              fontWeight: FontWeight.w600,
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FiltersSheet extends StatefulWidget {
+  final ExpenseController controller;
+
+  const _FiltersSheet({required this.controller});
+
+  @override
+  State<_FiltersSheet> createState() => _FiltersSheetState();
+}
+
+class _FiltersSheetState extends State<_FiltersSheet> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: widget.controller.searchQuery.value,
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _formatDay(DateTime d) => '${d.day}.${d.month}.${d.year}';
+
+  Future<void> _pickDateRange() async {
+    final controller = widget.controller;
+    final from = controller.dateFrom.value;
+    final to = controller.dateTo.value;
+    final l10n = context.l10n;
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDateRange: from != null && to != null
+          ? DateTimeRange(start: from, end: to)
+          : null,
+      helpText: l10n.dateRange,
+      saveText: l10n.applyFilters,
+    );
+    if (picked != null) {
+      controller.setDateRange(from: picked.start, to: picked.end);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final l10n = context.l10n;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.filters,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              onChanged: controller.setSearchQuery,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.searchHint,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: Obx(() {
+                  if (controller.searchQuery.value.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      controller.setSearchQuery('');
+                    },
+                    icon: const Icon(Icons.clear),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.currency, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Obx(() {
+              final selected = controller.currencyFilter.value;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilterChip(
+                    label: Text(l10n.currencyAll),
+                    selected: selected == null,
+                    onSelected: (_) => controller.setCurrencyFilter(null),
+                  ),
+                  for (final c in AppCurrency.values)
+                    FilterChip(
+                      label: Text(c.code),
+                      selected: selected == c,
+                      onSelected: (_) => controller.setCurrencyFilter(
+                        selected == c ? null : c,
+                      ),
+                    ),
+                ],
+              );
+            }),
+            const SizedBox(height: 12),
+            Obx(() {
+              final from = controller.dateFrom.value;
+              final to = controller.dateTo.value;
+              final hasRange = from != null && to != null;
+              return Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickDateRange,
+                      icon: const Icon(Icons.date_range_outlined, size: 18),
+                      label: Text(
+                        hasRange
+                            ? '${_formatDay(from)} – ${_formatDay(to)}'
+                            : l10n.dateRange,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (hasRange) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () => controller.setDateRange(),
+                      icon: const Icon(Icons.event_busy_outlined),
+                    ),
+                  ],
+                ],
+              );
+            }),
+            const SizedBox(height: 12),
+            Text(l10n.sortLabel, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Obx(() {
+              final mode = controller.sortMode.value;
+              final options = [
+                (ExpenseSortMode.dateNewest, l10n.sortDateNewest),
+                (ExpenseSortMode.dateOldest, l10n.sortDateOldest),
+                (ExpenseSortMode.amountHigh, l10n.sortAmountHigh),
+                (ExpenseSortMode.amountLow, l10n.sortAmountLow),
+              ];
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final entry in options)
+                    ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: mode == entry.$1,
+                      onSelected: (_) => controller.setSortMode(entry.$1),
+                    ),
+                ],
+              );
+            }),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () {
+                    _searchController.clear();
+                    controller.clearAdvancedFilters();
+                  },
+                  child: Text(l10n.clearFilters),
+                ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.applyFilters),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

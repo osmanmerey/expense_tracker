@@ -1,4 +1,5 @@
 import '../../../../core/currency/app_currency.dart';
+import 'transaction_kind.dart';
 
 class Expense {
   final String id;
@@ -8,6 +9,7 @@ class Expense {
   final String category;
   final DateTime date;
   final String description;
+  final TransactionKind kind;
 
   Expense({
     required this.id,
@@ -17,6 +19,7 @@ class Expense {
     required this.category,
     required this.date,
     required this.description,
+    this.kind = TransactionKind.expense,
   });
 
   Expense copyWith({
@@ -27,6 +30,7 @@ class Expense {
     String? category,
     DateTime? date,
     String? description,
+    TransactionKind? kind,
   }) {
     return Expense(
       id: id ?? this.id,
@@ -36,6 +40,7 @@ class Expense {
       category: category ?? this.category,
       date: date ?? this.date,
       description: description ?? this.description,
+      kind: kind ?? this.kind,
     );
   }
 }

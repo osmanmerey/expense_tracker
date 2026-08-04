@@ -31,6 +31,7 @@ void main() {
     expect(userId, 'user-42');
     expect(storage.token, 'jwt-token-123');
     expect(storage.userId, 'user-42');
+    expect(storage.email, 'a@b.com');
     expect(api.requests.single.path, '/auth/login');
     expect(api.requests.single.method, 'POST');
   });
@@ -88,7 +89,42 @@ void main() {
 
   test('getCurrentUserId reflects stored session synchronously', () async {
     expect(repository.getCurrentUserId(), isNull);
-    await storage.saveSession(token: 't', userId: 'user-7');
+    await storage.saveSession(token: 't', userId: 'user-7', email: 'x@y.com');
     expect(repository.getCurrentUserId(), 'user-7');
+    expect(repository.getCurrentUserEmail(), 'x@y.com');
+  });
+
+  test('requestPasswordReset parses message and optional resetToken', () async {
+    api.handler = (method, path, body) => http.Response(
+          jsonEncode({
+            'message': 'ok-msg',
+            'resetToken': 'abc123',
+          }),
+          200,
+        );
+
+    final result = await repository.requestPasswordReset('a@b.com');
+
+    expect(result.message, 'ok-msg');
+    expect(result.resetToken, 'abc123');
+    expect(api.requests.single.path, '/auth/forgot-password');
+    expect(api.requests.single.body, {'email': 'a@b.com'});
+  });
+
+  test('resetPassword posts email token and newPassword', () async {
+    api.handler = (method, path, body) => http.Response('{}', 200);
+
+    await repository.resetPassword(
+      email: 'a@b.com',
+      token: 'tok',
+      newPassword: 'N3wP@ss!',
+    );
+
+    expect(api.requests.single.path, '/auth/reset-password');
+    expect(api.requests.single.body, {
+      'email': 'a@b.com',
+      'token': 'tok',
+      'newPassword': 'N3wP@ss!',
+    });
   });
 }

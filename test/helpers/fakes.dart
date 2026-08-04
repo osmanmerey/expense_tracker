@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 class FakeTokenStorage extends TokenStorage {
   String? _token;
   String? _userId;
+  String? _email;
 
   @override
   Future<void> init() async {}
@@ -16,16 +17,24 @@ class FakeTokenStorage extends TokenStorage {
   String? get userId => _userId;
 
   @override
-  Future<void> saveSession(
-      {required String token, required String userId}) async {
+  String? get email => _email;
+
+  @override
+  Future<void> saveSession({
+    required String token,
+    required String userId,
+    String? email,
+  }) async {
     _token = token;
     _userId = userId;
+    _email = email;
   }
 
   @override
   Future<void> clear() async {
     _token = null;
     _userId = null;
+    _email = null;
   }
 }
 

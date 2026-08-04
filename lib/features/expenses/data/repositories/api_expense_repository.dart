@@ -48,6 +48,11 @@ class ApiExpenseRepository implements IExpenseRepository {
       final appError = e is AppException ? e : appExceptionFromError(e);
       logAppException('ApiExpenseRepository.getExpenses', appError);
 
+      // Expired/invalid session must not be masked by stale cache.
+      if (appError.kind == AppErrorKind.unauthorized) {
+        throw appError;
+      }
+
       final cachedData = box.get(cacheKey);
       if (cachedData != null) {
         final List<dynamic> rawList = cachedData;

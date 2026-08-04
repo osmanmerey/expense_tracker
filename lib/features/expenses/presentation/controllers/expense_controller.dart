@@ -4,11 +4,21 @@ import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/fixed_exchange_rates.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/l10n/l10n_ext.dart';
+import '../../../../core/notifications/budget_alert_coordinator.dart';
 import '../../../auth/domain/repositories/i_auth_repository.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/transaction_kind.dart';
 import '../../domain/repositories/i_expense_repository.dart';
 
 enum ViewState { loading, empty, error, success, stale }
+
+enum ExpenseSortMode {
+  dateNewest,
+  dateOldest,
+  amountHigh,
+  amountLow,
+}
 
 class ExpenseController extends GetxController {
   final IExpenseRepository _expenseRepository;
@@ -21,8 +31,14 @@ class ExpenseController extends GetxController {
   var errorMessage = ''.obs;
   var isSaving = false.obs;
 
-  /// Display-only filter. Never mutates record currency.
+  /// Display-only filters. Never mutate stored expense records.
   final currencyFilter = Rxn<AppCurrency>();
+  final kindFilter = Rxn<TransactionKind>();
+  final searchQuery = ''.obs;
+  final dateFrom = Rxn<DateTime>();
+  final dateTo = Rxn<DateTime>();
+  final sortMode = ExpenseSortMode.dateNewest.obs;
+  final showChart = false.obs;
 
   @override
   void onInit() {
@@ -30,23 +46,150 @@ class ExpenseController extends GetxController {
     loadExpenses();
   }
 
+  bool get hasActiveListFilters =>
+      currencyFilter.value != null ||
+      kindFilter.value != null ||
+      searchQuery.value.trim().isNotEmpty ||
+      dateFrom.value != null ||
+      dateTo.value != null ||
+      sortMode.value != ExpenseSortMode.dateNewest;
+
+  /// Filters shown in the sheet (kind chips stay on the main list).
+  int get advancedFilterCount {
+    var n = 0;
+    if (currencyFilter.value != null) n++;
+    if (searchQuery.value.trim().isNotEmpty) n++;
+    if (dateFrom.value != null || dateTo.value != null) n++;
+    if (sortMode.value != ExpenseSortMode.dateNewest) n++;
+    return n;
+  }
+
+  void toggleChart() => showChart.value = !showChart.value;
+
   List<Expense> get visibleExpenses {
-    final filter = currencyFilter.value;
-    if (filter == null) return expenses.toList();
-    return expenses.where((e) => e.currency == filter).toList();
+    Iterable<Expense> list = expenses;
+
+    final currency = currencyFilter.value;
+    if (currency != null) {
+      list = list.where((e) => e.currency == currency);
+    }
+
+    final kind = kindFilter.value;
+    if (kind != null) {
+      list = list.where((e) => e.kind == kind);
+    }
+
+    final query = searchQuery.value.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      list = list.where((e) {
+        final haystack =
+            '${e.category} ${e.description} ${e.currency.code} ${e.kind.labelTr}'
+                .toLowerCase();
+        return haystack.contains(query);
+      });
+    }
+
+    final from = dateFrom.value;
+    if (from != null) {
+      final start = DateTime(from.year, from.month, from.day);
+      list = list.where((e) {
+        final d = DateTime(e.date.year, e.date.month, e.date.day);
+        return !d.isBefore(start);
+      });
+    }
+
+    final to = dateTo.value;
+    if (to != null) {
+      final end = DateTime(to.year, to.month, to.day);
+      list = list.where((e) {
+        final d = DateTime(e.date.year, e.date.month, e.date.day);
+        return !d.isAfter(end);
+      });
+    }
+
+    final sorted = list.toList();
+    switch (sortMode.value) {
+      case ExpenseSortMode.dateNewest:
+        sorted.sort((a, b) => b.date.compareTo(a.date));
+      case ExpenseSortMode.dateOldest:
+        sorted.sort((a, b) => a.date.compareTo(b.date));
+      case ExpenseSortMode.amountHigh:
+        sorted.sort((a, b) {
+          final aTry =
+              FixedExchangeRates.convertToTryAmount(a.amount, a.currency);
+          final bTry =
+              FixedExchangeRates.convertToTryAmount(b.amount, b.currency);
+          return bTry.compareTo(aTry);
+        });
+      case ExpenseSortMode.amountLow:
+        sorted.sort((a, b) {
+          final aTry =
+              FixedExchangeRates.convertToTryAmount(a.amount, a.currency);
+          final bTry =
+              FixedExchangeRates.convertToTryAmount(b.amount, b.currency);
+          return aTry.compareTo(bTry);
+        });
+    }
+    return sorted;
   }
 
   void setCurrencyFilter(AppCurrency? currency) {
     currencyFilter.value = currency;
   }
 
-  Iterable<({double amount, AppCurrency currency})> get _visibleAmountRows =>
-      visibleExpenses.map((e) => (amount: e.amount, currency: e.currency));
+  void setKindFilter(TransactionKind? kind) {
+    kindFilter.value = kind;
+  }
+
+  void setSearchQuery(String value) {
+    searchQuery.value = value;
+  }
+
+  void setDateRange({DateTime? from, DateTime? to}) {
+    dateFrom.value = from;
+    dateTo.value = to;
+  }
+
+  void setSortMode(ExpenseSortMode mode) {
+    sortMode.value = mode;
+  }
+
+  void clearListFilters() {
+    kindFilter.value = null;
+    clearAdvancedFilters();
+  }
+
+  void clearAdvancedFilters() {
+    currencyFilter.value = null;
+    searchQuery.value = '';
+    dateFrom.value = null;
+    dateTo.value = null;
+    sortMode.value = ExpenseSortMode.dateNewest;
+  }
+
+  Iterable<({double amount, AppCurrency currency})> get _visibleExpenseRows =>
+      visibleExpenses
+          .where((e) => e.kind == TransactionKind.expense)
+          .map((e) => (amount: e.amount, currency: e.currency));
+
+  Iterable<({double amount, AppCurrency currency})> get _visibleIncomeRows =>
+      visibleExpenses
+          .where((e) => e.kind == TransactionKind.income)
+          .map((e) => (amount: e.amount, currency: e.currency));
 
   Map<AppCurrency, double> get totalsByCurrency =>
-      FixedExchangeRates.totalsByCurrency(_visibleAmountRows);
+      FixedExchangeRates.totalsByCurrency(_visibleExpenseRows);
 
-  double get totalInTry => FixedExchangeRates.totalInTry(_visibleAmountRows);
+  double get totalInTry => FixedExchangeRates.totalInTry(_visibleExpenseRows);
+
+  double get incomeTotalInTry =>
+      FixedExchangeRates.totalInTry(_visibleIncomeRows);
+
+  double get netTotalInTry => incomeTotalInTry - totalInTry;
+
+  List<Expense> get visibleExpenseOnly => visibleExpenses
+      .where((e) => e.kind == TransactionKind.expense)
+      .toList();
 
   Future<void> loadExpenses() async {
     try {
@@ -101,6 +244,7 @@ class ExpenseController extends GetxController {
     required String category,
     required DateTime date,
     required String description,
+    TransactionKind kind = TransactionKind.expense,
   }) async {
     if (isSaving.value) return;
     try {
@@ -157,6 +301,7 @@ class ExpenseController extends GetxController {
         category: category,
         date: date,
         description: description,
+        kind: kind,
       );
 
       if (existingId == null || existingId.isEmpty) {
@@ -166,10 +311,16 @@ class ExpenseController extends GetxController {
       }
 
       await loadExpenses();
+      if (kind == TransactionKind.expense) {
+        // Fire-and-forget: budget over-limit local alert if enabled.
+        // ignore: unawaited_futures
+        BudgetAlertCoordinator.tryFind()?.checkCurrentMonth();
+      }
       Get.back();
+      final l10n = l10nOf();
       Get.snackbar(
-        'Kaydedildi',
-        'Harcama başarıyla kaydedildi.',
+        l10n.saved,
+        kind == TransactionKind.income ? l10n.incomeSaved : l10n.expenseSaved,
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 2),
       );
@@ -181,7 +332,7 @@ class ExpenseController extends GetxController {
               userMessage: 'Lütfen geçerli bir tutar girin.',
             );
       logAppException('ExpenseController.saveExpense', error);
-      Get.snackbar('Hata', error.userMessage,
+      Get.snackbar(l10nOf().error, error.userMessage,
           snackPosition: SnackPosition.BOTTOM);
     } finally {
       isSaving.value = false;
@@ -201,7 +352,7 @@ class ExpenseController extends GetxController {
               cause: e,
             );
       logAppException('ExpenseController.deleteExpense', error);
-      Get.snackbar('Hata', error.userMessage,
+      Get.snackbar(l10nOf().error, error.userMessage,
           snackPosition: SnackPosition.BOTTOM);
       await loadExpenses();
     }

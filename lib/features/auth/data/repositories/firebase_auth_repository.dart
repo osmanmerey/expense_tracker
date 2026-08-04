@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../domain/models/forgot_password_result.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 
 class FirebaseAuthRepository implements IAuthRepository {
@@ -24,5 +26,27 @@ class FirebaseAuthRepository implements IAuthRepository {
   @override
   String? getCurrentUserId() {
     return _auth.currentUser?.uid;
+  }
+
+  @override
+  String? getCurrentUserEmail() {
+    return _auth.currentUser?.email;
+  }
+
+  @override
+  Future<ForgotPasswordResult> requestPasswordReset(String email) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+    return const ForgotPasswordResult(
+      message: 'E-posta kayıtlıysa şifre sıfırlama talimatları gönderildi.',
+    );
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    await _auth.confirmPasswordReset(code: token, newPassword: newPassword);
   }
 }

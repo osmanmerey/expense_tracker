@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/l10n/l10n_ext.dart';
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/animated_mesh_background.dart';
 import '../controllers/auth_controller.dart';
@@ -44,6 +46,7 @@ class _AuthPageState extends State<AuthPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colors.surface,
@@ -59,123 +62,134 @@ class _AuthPageState extends State<AuthPage> {
                   children: [
                     const SizedBox(height: 24),
                     Text(
-                      'Expense Tracker',
+                      l10n.appTitle,
                       style: AppTypography.brand(
                         brightness: theme.brightness,
                         color: colors.onSurface,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _isLogin
-                        ? 'Hesabına giriş yap ve harcamalarını takip et.'
-                        : 'Yeni hesap oluşturarak hemen başla.',
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    _isLogin ? 'Giriş Yap' : 'Kayıt Ol',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _emailController,
-                    focusNode: _emailFocus,
-                    decoration: const InputDecoration(
-                      labelText: 'E-posta',
-                      prefixIcon: Icon(Icons.mail_outline),
+                    const SizedBox(height: 8),
+                    Text(
+                      _isLogin
+                          ? l10n.authLoginSubtitle
+                          : l10n.authRegisterSubtitle,
+                      style: theme.textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
                     ),
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    onSubmitted: (_) => _passwordFocus.requestFocus(),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _passwordController,
-                    focusNode: _passwordFocus,
-                    decoration: InputDecoration(
-                      labelText: 'Şifre',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        tooltip:
-                            _obscurePassword ? 'Şifreyi göster' : 'Şifreyi gizle',
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                    const SizedBox(height: 32),
+                    Text(
+                      _isLogin ? l10n.login : l10n.register,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _emailController,
+                      focusNode: _emailFocus,
+                      decoration: InputDecoration(
+                        labelText: l10n.email,
+                        prefixIcon: const Icon(Icons.mail_outline),
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      onSubmitted: (_) => _passwordFocus.requestFocus(),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _passwordController,
+                      focusNode: _passwordFocus,
+                      decoration: InputDecoration(
+                        labelText: l10n.password,
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
                         ),
                       ),
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      onSubmitted: (_) => _submit(),
                     ),
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  Obx(() {
-                    final message = _authController.errorMessage.value;
-                    if (message.isEmpty) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: [
-                              Icon(Icons.error_outline,
-                                  color: colors.onErrorContainer),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  message,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colors.onErrorContainer,
+                    Obx(() {
+                      final message = _authController.errorMessage.value;
+                      if (message.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                Icon(Icons.error_outline,
+                                    color: colors.onErrorContainer),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    message,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.onErrorContainer,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
+                      );
+                    }),
+                    if (_isLogin) ...[
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            _authController.errorMessage.value = '';
+                            Get.toNamed(AppRoutes.forgotPassword);
+                          },
+                          child: Text(l10n.forgotPassword),
+                        ),
                       ),
-                    );
-                  }),
-                  const SizedBox(height: 24),
-                  Obx(
-                    () => _authController.isLoading.value
-                        ? const Center(child: CircularProgressIndicator())
-                        : FilledButton(
-                            onPressed: _submit,
-                            child: Text(_isLogin ? 'Giriş Yap' : 'Kayıt Ol'),
-                          ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _isLogin = !_isLogin;
-                        _authController.errorMessage.value = '';
-                      });
-                    },
-                    child: Text(
-                      _isLogin
-                          ? 'Hesabın yok mu? Kayıt Ol'
-                          : 'Zaten hesabın var mı? Giriş Yap',
+                      const SizedBox(height: 8),
+                    ] else
+                      const SizedBox(height: 24),
+                    Obx(
+                      () => _authController.isLoading.value
+                          ? const Center(child: CircularProgressIndicator())
+                          : FilledButton(
+                              onPressed: _submit,
+                              child: Text(_isLogin ? l10n.login : l10n.register),
+                            ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _isLogin = !_isLogin;
+                          _authController.errorMessage.value = '';
+                        });
+                      },
+                      child: Text(
+                        _isLogin
+                            ? l10n.switchToRegister
+                            : l10n.switchToLogin,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/currency/app_currency.dart';
+import 'package:expense_tracker/features/auth/domain/models/forgot_password_result.dart';
 import 'package:expense_tracker/features/auth/domain/repositories/i_auth_repository.dart';
 import 'package:expense_tracker/features/expenses/domain/entities/expense.dart';
 import 'package:expense_tracker/features/expenses/domain/repositories/expense_load_result.dart';
@@ -19,6 +20,20 @@ class _Auth implements IAuthRepository {
 
   @override
   String? getCurrentUserId() => 'u1';
+
+  @override
+  String? getCurrentUserEmail() => 'u1@example.com';
+
+  @override
+  Future<ForgotPasswordResult> requestPasswordReset(String email) async =>
+      const ForgotPasswordResult(message: 'ok');
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {}
 }
 
 class _Repo implements IExpenseRepository {

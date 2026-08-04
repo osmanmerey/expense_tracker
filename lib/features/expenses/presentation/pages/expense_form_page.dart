@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/currency/app_currency.dart';
+import '../../../../core/l10n/l10n_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/animated_mesh_background.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/transaction_kind.dart';
 import '../controllers/expense_controller.dart';
 
 class ExpenseFormPage extends StatefulWidget {
@@ -24,14 +26,26 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
   late String _selectedCategory;
   late AppCurrency _draftCurrency;
   late DateTime _selectedDate;
+  late TransactionKind _kind;
 
-  final List<String> _categories = [
+  static const _expenseCategories = [
     'Yemek',
     'Ulaşım',
     'Fatura',
     'Market',
     'Diğer',
   ];
+
+  static const _incomeCategories = [
+    'Maaş',
+    'Freelance',
+    'Yatırım',
+    'Hediye',
+    'Diğer',
+  ];
+
+  List<String> get _categories =>
+      _kind == TransactionKind.income ? _incomeCategories : _expenseCategories;
 
   @override
   void initState() {
@@ -43,7 +57,11 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
     _descriptionController = TextEditingController(
       text: existing?.description ?? '',
     );
-    _selectedCategory = existing?.category ?? _categories.first;
+    _kind = existing?.kind ?? TransactionKind.expense;
+    final cats = _categories;
+    _selectedCategory = existing != null && cats.contains(existing.category)
+        ? existing.category
+        : cats.first;
     _draftCurrency = existing?.currency ?? AppCurrency.tryLira;
     _selectedDate = existing?.date ?? DateTime.now();
   }
@@ -53,6 +71,16 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
     _amountController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  void _setKind(TransactionKind kind) {
+    if (_kind == kind) return;
+    setState(() {
+      _kind = kind;
+      if (!_categories.contains(_selectedCategory)) {
+        _selectedCategory = _categories.first;
+      }
+    });
   }
 
   Future<void> _pickDate() async {
@@ -79,6 +107,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
       category: _selectedCategory,
       date: _selectedDate,
       description: _descriptionController.text,
+      kind: _kind,
     );
   }
 
@@ -86,14 +115,22 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
     final controller = Get.find<ExpenseController>();
     final isEdit = widget.expenseToEdit != null;
     final brightness = theme.brightness;
+    final title = isEdit
+        ? (_kind == TransactionKind.income
+            ? l10n.editIncome
+            : l10n.editExpense)
+        : (_kind == TransactionKind.income
+            ? l10n.newIncome
+            : l10n.newExpense);
 
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
-        title: Text(isEdit ? 'Harcamayı Düzenle' : 'Yeni Harcama'),
+        title: Text(title),
       ),
       body: AnimatedMeshBackground(
         child: SafeArea(
@@ -109,6 +146,32 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Text(
+                          l10n.typeLabel,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: Text(l10n.expense),
+                              selected: _kind == TransactionKind.expense,
+                              onSelected: (_) =>
+                                  _setKind(TransactionKind.expense),
+                            ),
+                            ChoiceChip(
+                              label: Text(l10n.income),
+                              selected: _kind == TransactionKind.income,
+                              onSelected: (_) =>
+                                  _setKind(TransactionKind.income),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
                         TextFormField(
                           controller: _amountController,
                           style: AppTypography.price(
@@ -117,7 +180,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                             color: colors.onSurface,
                           ),
                           decoration: InputDecoration(
-                            labelText: 'Tutar',
+                            labelText: l10n.amount,
                             hintText: '0,00',
                             prefixIcon: const Icon(Icons.payments_outlined),
                             suffixText: _draftCurrency.symbol,
@@ -158,19 +221,10 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          'Para birimi',
+                          l10n.currency,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          isEdit
-                              ? 'Değişiklik yalnızca bu kayıt için geçerlidir.'
-                              : 'Bu para birimi yalnızca bu kayıtta saklanır.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -189,7 +243,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          'Kategori',
+                          l10n.category,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: colors.onSurface,
@@ -212,9 +266,9 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                         const SizedBox(height: 20),
                         TextFormField(
                           controller: _descriptionController,
-                          decoration: const InputDecoration(
-                            labelText: 'Açıklama (opsiyonel)',
-                            prefixIcon: Icon(Icons.notes_outlined),
+                          decoration: InputDecoration(
+                            labelText: l10n.descriptionOptional,
+                            prefixIcon: const Icon(Icons.notes_outlined),
                           ),
                           textInputAction: TextInputAction.done,
                           maxLines: 2,
@@ -224,10 +278,12 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                           onTap: _pickDate,
                           borderRadius: BorderRadius.circular(12),
                           child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Tarih',
-                              prefixIcon: Icon(Icons.calendar_today_outlined),
-                              suffixIcon: Icon(Icons.edit_calendar_outlined),
+                            decoration: InputDecoration(
+                              labelText: l10n.date,
+                              prefixIcon:
+                                  const Icon(Icons.calendar_today_outlined),
+                              suffixIcon:
+                                  const Icon(Icons.edit_calendar_outlined),
                             ),
                             child: Text(
                               '${_selectedDate.day}.${_selectedDate.month}.${_selectedDate.year}',
@@ -257,7 +313,7 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                               color: colors.onPrimary,
                             ),
                           )
-                        : Text(isEdit ? 'Güncelle' : 'Kaydet'),
+                        : Text(isEdit ? l10n.update : l10n.save),
                   );
                 }),
               ),
