@@ -4,82 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/fixed_exchange_rates.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/l10n/l10n_ext.dart';
 import '../../domain/entities/expense.dart';
+import 'category_chart_slices.dart';
+import 'category_donut_painter.dart';
 
-class CategoryChartSlice {
-  final String category;
-  final double amountInTry;
-  final double percentage;
-  final Color color;
-
-  const CategoryChartSlice({
-    required this.category,
-    required this.amountInTry,
-    required this.percentage,
-    required this.color,
-  });
-}
-
-/// Builds chart slices from TRY-converted category totals.
-/// Tiny slices (< [otherThresholdPct]) are merged into "Diğer".
-List<CategoryChartSlice> buildCategoryChartSlices(
-  List<Expense> expenses, {
-  double otherThresholdPct = 3,
-  Brightness brightness = Brightness.light,
-}) {
-  final totals = FixedExchangeRates.categoryTotalsInTry(
-    expenses.map(
-      (e) => (amount: e.amount, currency: e.currency, category: e.category),
-    ),
-  );
-
-  final grandTotal =
-      totals.values.fold<double>(0, (s, v) => s + v);
-  if (grandTotal <= 0) return const [];
-
-  final raw = totals.entries
-      .map(
-        (e) => (
-          category: e.key,
-          amountInTry: e.value,
-          percentage: (e.value / grandTotal) * 100,
-        ),
-      )
-      .toList()
-    ..sort((a, b) => b.amountInTry.compareTo(a.amountInTry));
-
-  final main = <CategoryChartSlice>[];
-  var otherAmount = 0.0;
-
-  for (final row in raw) {
-    if (row.percentage < otherThresholdPct && raw.length > 1) {
-      otherAmount += row.amountInTry;
-    } else {
-      main.add(
-        CategoryChartSlice(
-          category: row.category,
-          amountInTry: row.amountInTry,
-          percentage: row.percentage,
-          color: AppColors.categoryColor(row.category, brightness: brightness),
-        ),
-      );
-    }
-  }
-
-  if (otherAmount > 0) {
-    main.add(
-      CategoryChartSlice(
-        category: 'Diğer',
-        amountInTry: otherAmount,
-        percentage: (otherAmount / grandTotal) * 100,
-        color: AppColors.categoryColor('Diğer', brightness: brightness),
-      ),
-    );
-  }
-
-  return main;
-}
+export 'category_chart_slices.dart';
 
 /// Professional donut chart: slices sized by fixed-rate TRY equivalents.
 class CategoryPieChart extends StatefulWidget {
@@ -98,6 +28,7 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
     final slices = buildCategoryChartSlices(
       widget.expenses,
       brightness: theme.brightness,
@@ -122,7 +53,7 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
                 Icon(Icons.pie_chart_outline, size: 40, color: colors.outline),
                 const SizedBox(height: 12),
                 Text(
-                  'Henüz grafik oluşturmak için yeterli veri yok.',
+                  l10n.chartEmptyHint,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
@@ -157,23 +88,17 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Kategorilere göre',
+                l10n.chartByCategory,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: colors.onSurface,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                FixedExchangeRates.chartDisclosure,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
               const SizedBox(height: 20),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final chartSize = math.min(160.0, constraints.maxWidth * 0.42);
+                  final chartSize =
+                      math.min(160.0, constraints.maxWidth * 0.42);
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -182,7 +107,7 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
                         height: chartSize,
                         child: GestureDetector(
                           onTapDown: (details) {
-                            final category = _hitTestSlice(
+                            final category = hitTestCategorySlice(
                               details.localPosition,
                               Size(chartSize, chartSize),
                               slices,
@@ -190,7 +115,7 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
                             setState(() => _selectedCategory = category);
                           },
                           child: CustomPaint(
-                            painter: _DonutPainter(
+                            painter: CategoryDonutPainter(
                               slices: slices,
                               selectedCategory: _selectedCategory,
                               trackColor: colors.outlineVariant
@@ -223,8 +148,7 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      selected?.category ??
-                                          'Sabit kur üzerinden',
+                                      selected?.category ?? l10n.chartTotal,
                                       textAlign: TextAlign.center,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
@@ -296,35 +220,6 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
         ),
       ),
     );
-  }
-
-  String? _hitTestSlice(
-    Offset local,
-    Size size,
-    List<CategoryChartSlice> slices,
-  ) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final dx = local.dx - center.dx;
-    final dy = local.dy - center.dy;
-    final distance = math.sqrt(dx * dx + dy * dy);
-    final radius = math.min(size.width, size.height) / 2;
-    final inner = radius * 0.55;
-    if (distance < inner || distance > radius) return null;
-
-    var angle = math.atan2(dy, dx) + math.pi / 2;
-    if (angle < 0) angle += math.pi * 2;
-
-    final total =
-        slices.fold<double>(0, (s, e) => s + e.amountInTry);
-    var start = 0.0;
-    for (final slice in slices) {
-      final sweep = (slice.amountInTry / total) * math.pi * 2;
-      if (angle >= start && angle < start + sweep) {
-        return slice.category;
-      }
-      start += sweep;
-    }
-    return slices.last.category;
   }
 }
 
@@ -401,80 +296,4 @@ class _LegendRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DonutPainter extends CustomPainter {
-  final List<CategoryChartSlice> slices;
-  final String? selectedCategory;
-  final Color trackColor;
-  final Color separatorColor;
-
-  _DonutPainter({
-    required this.slices,
-    required this.selectedCategory,
-    required this.trackColor,
-    required this.separatorColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-    final stroke = radius * 0.32;
-    final rect = Rect.fromCircle(center: center, radius: radius - stroke / 2);
-
-    canvas.drawArc(
-      rect,
-      0,
-      math.pi * 2,
-      false,
-      Paint()
-        ..color = trackColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke,
-    );
-
-    final total = slices.fold<double>(0, (s, e) => s + e.amountInTry);
-    if (total <= 0) return;
-
-    // Gap between slices so adjacent hues stay distinct.
-    const gap = 0.035;
-    var start = -math.pi / 2;
-    for (final slice in slices) {
-      final sweep = (slice.amountInTry / total) * math.pi * 2;
-      final drawSweep = math.max(0.0, sweep - gap);
-      final selected = slice.category == selectedCategory;
-      final paint = Paint()
-        ..color = selected
-            ? slice.color
-            : slice.color.withValues(alpha: selectedCategory == null ? 1 : 0.42)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? stroke + 5 : stroke
-        ..strokeCap = StrokeCap.butt;
-      canvas.drawArc(rect, start + gap / 2, drawSweep, false, paint);
-
-      if (selected) {
-        canvas.drawArc(
-          rect,
-          start + gap / 2,
-          drawSweep,
-          false,
-          Paint()
-            ..color = separatorColor.withValues(alpha: 0.85)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.butt,
-        );
-      }
-
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DonutPainter oldDelegate) =>
-      oldDelegate.slices != slices ||
-      oldDelegate.selectedCategory != selectedCategory ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.separatorColor != separatorColor;
 }

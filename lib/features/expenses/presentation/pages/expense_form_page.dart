@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/constants/expense_categories.dart';
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/l10n/l10n_ext.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -28,24 +29,9 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
   late DateTime _selectedDate;
   late TransactionKind _kind;
 
-  static const _expenseCategories = [
-    'Yemek',
-    'Ulaşım',
-    'Fatura',
-    'Market',
-    'Diğer',
-  ];
-
-  static const _incomeCategories = [
-    'Maaş',
-    'Freelance',
-    'Yatırım',
-    'Hediye',
-    'Diğer',
-  ];
-
-  List<String> get _categories =>
-      _kind == TransactionKind.income ? _incomeCategories : _expenseCategories;
+  List<String> get _categories => _kind == TransactionKind.income
+      ? ExpenseCategories.income
+      : ExpenseCategories.expense;
 
   @override
   void initState() {

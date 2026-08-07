@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
+import '../../../../core/constants/expense_categories.dart';
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/l10n/l10n_ext.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -17,21 +19,6 @@ class BudgetsPage extends StatefulWidget {
 }
 
 class _BudgetsPageState extends State<BudgetsPage> {
-  static const _monthNames = [
-    'Ocak',
-    'Şubat',
-    'Mart',
-    'Nisan',
-    'Mayıs',
-    'Haziran',
-    'Temmuz',
-    'Ağustos',
-    'Eylül',
-    'Ekim',
-    'Kasım',
-    'Aralık',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -64,8 +51,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
         child: Column(
           children: [
             Obx(() {
-              final monthLabel =
-                  '${_monthNames[controller.month.value - 1]} ${controller.year.value}';
+              final monthLabel = DateFormat.yMMMM(l10n.localeName).format(
+                DateTime(controller.year.value, controller.month.value),
+              );
               return Padding(
                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
                 child: Row(
@@ -168,7 +156,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     var category = existing?.category ?? '';
     final isOverall = existing?.isOverall ?? true;
     var useOverall = isOverall || (existing == null);
-    const categories = ['Yemek', 'Ulaşım', 'Fatura', 'Market', 'Diğer'];
+    final categories = ExpenseCategories.expense;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -337,14 +325,18 @@ class _BudgetCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Harcanan ${AppCurrency.tryLira.format(budget.spentAmount)}',
+                    l10n.budgetSpent(
+                      AppCurrency.tryLira.format(budget.spentAmount),
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),
                 Text(
-                  'Limit ${AppCurrency.tryLira.format(budget.limitAmount)}',
+                  l10n.budgetLimit(
+                    AppCurrency.tryLira.format(budget.limitAmount),
+                  ),
                   style: AppTypography.price(
                     fontSize: 14,
                     brightness: theme.brightness,
@@ -356,8 +348,14 @@ class _BudgetCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               over
-                  ? 'Limit aşıldı (${AppCurrency.tryLira.format(budget.spentAmount - budget.limitAmount)} fazla)'
-                  : 'Kalan ${AppCurrency.tryLira.format(budget.remainingAmount)}',
+                  ? l10n.budgetOverBy(
+                      AppCurrency.tryLira.format(
+                        budget.spentAmount - budget.limitAmount,
+                      ),
+                    )
+                  : l10n.budgetRemaining(
+                      AppCurrency.tryLira.format(budget.remainingAmount),
+                    ),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: over ? colors.error : colors.primary,
                 fontWeight: FontWeight.w600,

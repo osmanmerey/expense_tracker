@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:expense_tracker/core/errors/app_exception.dart';
 import 'package:expense_tracker/core/network/problem_details.dart';
@@ -57,5 +59,32 @@ void main() {
     final error = appExceptionFromResponse(response);
     expect(error.kind, AppErrorKind.serverError);
     expect(error.userMessage, contains('Sunucu'));
+  });
+
+  test('maps TimeoutException by type', () {
+    final error = appExceptionFromError(
+      TimeoutException('late', const Duration(seconds: 1)),
+    );
+    expect(error.kind, AppErrorKind.timeout);
+    expect(error.cause, isA<TimeoutException>());
+  });
+
+  test('maps SocketException by type name', () {
+    final error = appExceptionFromError(const SocketException('unreachable'));
+    expect(error.kind, AppErrorKind.noConnection);
+  });
+
+  test('maps ClientException by type', () {
+    final error = appExceptionFromError(
+      http.ClientException('connection errored'),
+    );
+    expect(error.kind, AppErrorKind.noConnection);
+  });
+
+  test('maps HandshakeException by type name', () {
+    final error = appExceptionFromError(
+      const HandshakeException('bad cert'),
+    );
+    expect(error.kind, AppErrorKind.noConnection);
   });
 }

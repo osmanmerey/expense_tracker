@@ -43,8 +43,6 @@ void main() async {
 
   final tokenStorage = TokenStorage();
   await tokenStorage.init();
-  // Always land on auth; clear any previous session so login/register is shown.
-  await tokenStorage.clear();
   Get.put<TokenStorage>(tokenStorage);
   Get.put<SessionGuard>(SessionGuard(tokenStorage));
   Get.put<ApiClient>(ApiClient(tokenStorage));
@@ -74,7 +72,11 @@ void main() async {
     ),
   );
 
-  runApp(const MyApp(initialRoute: AppRoutes.auth));
+  final hasSession = tokenStorage.userId != null &&
+      (tokenStorage.token?.isNotEmpty ?? false);
+  runApp(MyApp(
+    initialRoute: hasSession ? AppRoutes.expenses : AppRoutes.auth,
+  ));
 }
 
 class MyApp extends StatelessWidget {

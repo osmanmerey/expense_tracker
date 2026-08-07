@@ -428,7 +428,8 @@ class _ExpensesScrollBody extends StatelessWidget {
                             Icon(Icons.delete_outline, color: colors.onError),
                       ),
                       onDismissed: (_) async {
-                        await controller.deleteExpense(expense.id);
+                        final ok = await controller.deleteExpense(expense.id);
+                        if (!ok) return;
                         Get.snackbar(
                           l10n.deleted,
                           l10n.expenseDeleted,

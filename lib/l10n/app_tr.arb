@@ -135,5 +135,42 @@
   "connectionErrorTitle": "Bağlantı sorunu",
   "sessionExpiredTitle": "Oturum sona erdi",
   "sessionExpiredBody": "Güvenliğiniz için çıkış yapıldı. Lütfen tekrar giriş yapın.",
-  "fxRatesHint": "Toplamlar sabit kurlarla TRY’ye çevrilir"
+  "fxRatesHint": "Toplamlar sabit kurlarla TRY’ye çevrilir",
+  "budgetSpent": "Harcanan {amount}",
+  "@budgetSpent": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetLimit": "Limit {amount}",
+  "@budgetLimit": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetOverBy": "Limit aşıldı ({amount} fazla)",
+  "@budgetOverBy": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetRemaining": "Kalan {amount}",
+  "@budgetRemaining": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetDuplicateCategoryMonth": "Bu kategori ve ay için zaten bir bütçe var.",
+  "chartByCategory": "Kategorilere göre",
+  "chartTotal": "Toplam",
+  "chartEmptyHint": "Henüz grafik oluşturmak için yeterli veri yok.",
+  "notifDailyTitle": "Harcama hatırlatıcısı",
+  "notifDailyBody": "Bugünkü gelir/giderlerini kaydetmeyi unutma.",
+  "notifBudgetTitle": "Bütçe limiti aşıldı",
+  "notifTestTitle": "Test bildirimi",
+  "notifTestBody": "Bildirimler çalışıyor.",
+  "notifUnsupported": "Bu platformda yerel bildirim desteklenmiyor.",
+  "notifLabel": "Bildirim"
 }
+
+

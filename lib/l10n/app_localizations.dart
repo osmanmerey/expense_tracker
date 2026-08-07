@@ -787,6 +787,96 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Toplamlar sabit kurlarla TRY’ye çevrilir'**
   String get fxRatesHint;
+
+  /// No description provided for @budgetSpent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcanan {amount}'**
+  String budgetSpent(String amount);
+
+  /// No description provided for @budgetLimit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Limit {amount}'**
+  String budgetLimit(String amount);
+
+  /// No description provided for @budgetOverBy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Limit aşıldı ({amount} fazla)'**
+  String budgetOverBy(String amount);
+
+  /// No description provided for @budgetRemaining.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalan {amount}'**
+  String budgetRemaining(String amount);
+
+  /// No description provided for @budgetDuplicateCategoryMonth.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kategori ve ay için zaten bir bütçe var.'**
+  String get budgetDuplicateCategoryMonth;
+
+  /// No description provided for @chartByCategory.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategorilere göre'**
+  String get chartByCategory;
+
+  /// No description provided for @chartTotal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam'**
+  String get chartTotal;
+
+  /// No description provided for @chartEmptyHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz grafik oluşturmak için yeterli veri yok.'**
+  String get chartEmptyHint;
+
+  /// No description provided for @notifDailyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama hatırlatıcısı'**
+  String get notifDailyTitle;
+
+  /// No description provided for @notifDailyBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü gelir/giderlerini kaydetmeyi unutma.'**
+  String get notifDailyBody;
+
+  /// No description provided for @notifBudgetTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bütçe limiti aşıldı'**
+  String get notifBudgetTitle;
+
+  /// No description provided for @notifTestTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Test bildirimi'**
+  String get notifTestTitle;
+
+  /// No description provided for @notifTestBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirimler çalışıyor.'**
+  String get notifTestBody;
+
+  /// No description provided for @notifUnsupported.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu platformda yerel bildirim desteklenmiyor.'**
+  String get notifUnsupported;
+
+  /// No description provided for @notifLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim'**
+  String get notifLabel;
 }
 
 class _AppLocalizationsDelegate

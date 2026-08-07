@@ -135,5 +135,42 @@
   "connectionErrorTitle": "Connection problem",
   "sessionExpiredTitle": "Session expired",
   "sessionExpiredBody": "You were signed out for security. Please sign in again.",
-  "fxRatesHint": "Totals convert to TRY with fixed rates"
+  "fxRatesHint": "Totals convert to TRY with fixed rates",
+  "budgetSpent": "Spent {amount}",
+  "@budgetSpent": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetLimit": "Limit {amount}",
+  "@budgetLimit": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetOverBy": "Over budget ({amount} over)",
+  "@budgetOverBy": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetRemaining": "Remaining {amount}",
+  "@budgetRemaining": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "budgetDuplicateCategoryMonth": "A budget already exists for this category and month.",
+  "chartByCategory": "By category",
+  "chartTotal": "Total",
+  "chartEmptyHint": "Not enough data to build a chart yet.",
+  "notifDailyTitle": "Expense reminder",
+  "notifDailyBody": "Don't forget to log today's income and expenses.",
+  "notifBudgetTitle": "Budget limit exceeded",
+  "notifTestTitle": "Test notification",
+  "notifTestBody": "Notifications are working.",
+  "notifUnsupported": "Local notifications are not supported on this platform.",
+  "notifLabel": "Notification"
 }
+
+

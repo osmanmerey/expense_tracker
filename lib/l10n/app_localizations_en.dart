@@ -368,4 +368,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fxRatesHint => 'Totals convert to TRY with fixed rates';
+
+  @override
+  String budgetSpent(String amount) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String budgetLimit(String amount) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String budgetOverBy(String amount) {
+    return 'Over budget ($amount over)';
+  }
+
+  @override
+  String budgetRemaining(String amount) {
+    return 'Remaining $amount';
+  }
+
+  @override
+  String get budgetDuplicateCategoryMonth =>
+      'A budget already exists for this category and month.';
+
+  @override
+  String get chartByCategory => 'By category';
+
+  @override
+  String get chartTotal => 'Total';
+
+  @override
+  String get chartEmptyHint => 'Not enough data to build a chart yet.';
+
+  @override
+  String get notifDailyTitle => 'Expense reminder';
+
+  @override
+  String get notifDailyBody =>
+      'Don\'t forget to log today\'s income and expenses.';
+
+  @override
+  String get notifBudgetTitle => 'Budget limit exceeded';
+
+  @override
+  String get notifTestTitle => 'Test notification';
+
+  @override
+  String get notifTestBody => 'Notifications are working.';
+
+  @override
+  String get notifUnsupported =>
+      'Local notifications are not supported on this platform.';
+
+  @override
+  String get notifLabel => 'Notification';
 }
