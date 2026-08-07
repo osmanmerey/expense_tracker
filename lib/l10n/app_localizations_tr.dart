@@ -367,4 +367,58 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get fxRatesHint => 'Toplamlar sabit kurlarla TRY’ye çevrilir';
+
+  @override
+  String budgetSpent(String amount) {
+    return 'Harcanan $amount';
+  }
+
+  @override
+  String budgetLimit(String amount) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String budgetOverBy(String amount) {
+    return 'Limit aşıldı ($amount fazla)';
+  }
+
+  @override
+  String budgetRemaining(String amount) {
+    return 'Kalan $amount';
+  }
+
+  @override
+  String get budgetDuplicateCategoryMonth =>
+      'Bu kategori ve ay için zaten bir bütçe var.';
+
+  @override
+  String get chartByCategory => 'Kategorilere göre';
+
+  @override
+  String get chartTotal => 'Toplam';
+
+  @override
+  String get chartEmptyHint => 'Henüz grafik oluşturmak için yeterli veri yok.';
+
+  @override
+  String get notifDailyTitle => 'Harcama hatırlatıcısı';
+
+  @override
+  String get notifDailyBody => 'Bugünkü gelir/giderlerini kaydetmeyi unutma.';
+
+  @override
+  String get notifBudgetTitle => 'Bütçe limiti aşıldı';
+
+  @override
+  String get notifTestTitle => 'Test bildirimi';
+
+  @override
+  String get notifTestBody => 'Bildirimler çalışıyor.';
+
+  @override
+  String get notifUnsupported => 'Bu platformda yerel bildirim desteklenmiyor.';
+
+  @override
+  String get notifLabel => 'Bildirim';
 }

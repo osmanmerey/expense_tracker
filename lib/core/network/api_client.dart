@@ -105,9 +105,10 @@ class ApiClient {
   }
 
   void _log(String method, String path, AppException error) {
+    // Never log token, password, or request body — only diagnostics.
     debugPrint(
       '[ApiClient] $method $path -> ${error.kind} status=${error.statusCode} '
-      'traceId=${error.traceId}',
+      'traceId=${error.traceId}${_causeSuffix(error)}',
     );
   }
 }
@@ -115,6 +116,15 @@ class ApiClient {
 void logAppException(String context, AppException error) {
   debugPrint(
     '[$context] ${error.kind} status=${error.statusCode} '
-    'traceId=${error.traceId} message=${error.userMessage}',
+    'traceId=${error.traceId} message=${error.userMessage}'
+    '${_causeSuffix(error)}',
   );
+}
+
+String _causeSuffix(AppException error) {
+  final cause = error.cause;
+  if (cause == null) return '';
+  final stack = cause is Error ? cause.stackTrace : null;
+  final stackPart = stack == null ? '' : ' stack=$stack';
+  return ' cause=$cause$stackPart';
 }

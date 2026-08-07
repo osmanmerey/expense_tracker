@@ -2,6 +2,10 @@ import 'app_currency.dart';
 
 /// Central fixed FX rates expressed as **1 unit of currency = N TRY**.
 ///
+/// Offline/default copy of API `GET /api/currencies` (`FixedCurrencyRates.cs`:
+/// USD=47, EUR=54, GBP=63). Prefer the API endpoint when online; keep this
+/// map in sync for offline totals / tests.
+///
 /// Used only for totals, comparisons, and chart slice sizes.
 /// Never overwrite a record's original amount/currency with converted values.
 abstract final class FixedExchangeRates {
@@ -15,9 +19,7 @@ abstract final class FixedExchangeRates {
   static const String disclosure =
       'Grafik ve toplam hesaplamalarında sabit döviz kurları kullanılmaktadır.';
 
-  static const String chartDisclosure =
-      'Grafik dağılımı sabit döviz kurları kullanılarak TL karşılığı üzerinden hesaplanmıştır.';
-
+  /// Shown once on the totals card — chart should not repeat this label.
   static const String totalLabel = 'Sabit kur üzerinden TL karşılığı';
 
   /// Converts [amount] in [currency] to TRY using fixed rates.

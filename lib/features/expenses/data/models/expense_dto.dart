@@ -1,11 +1,12 @@
+import '../../../../core/constants/expense_categories.dart';
 import '../../../../core/currency/app_currency.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/transaction_kind.dart';
 
 /// Maps domain [Expense] to API / Hive representations.
 ///
-/// API has no native `currency` field. Currency is persisted by prefixing
-/// the API `title` as `[USD] description` and also stored in Hive cache maps.
+/// Prefer API `currency` field. Legacy titles may still be `[USD] description`
+/// — decode only as fallback when currency is missing.
 class ExpenseDto {
   static final RegExp _currencyTitlePattern =
       RegExp(r'^\[([A-Za-z]{3})\]\s*(.*)$', dotAll: true);
@@ -30,7 +31,7 @@ class ExpenseDto {
     this.kind = TransactionKind.expense,
   });
 
-  /// Parses title encoding. Missing/unknown currency → TRY (safe migration).
+  /// Legacy title encoding only.
   static ({AppCurrency currency, String description, bool migrated})
       decodeTitle(String title) {
     final match = _currencyTitlePattern.firstMatch(title);
@@ -51,20 +52,43 @@ class ExpenseDto {
     }
     return (
       currency: parsed,
-      description: match.group(2) ?? '',
+      description: _unescapeBody(match.group(2) ?? ''),
       migrated: false,
     );
   }
 
+  static String _escapeBody(String body) {
+    if (_currencyTitlePattern.hasMatch(body)) {
+      return body.replaceFirst('[', '［').replaceFirst(']', '］');
+    }
+    return body;
+  }
+
+  static String _unescapeBody(String body) {
+    if (body.startsWith('［') && body.contains('］')) {
+      return body.replaceFirst('［', '[').replaceFirst('］', ']');
+    }
+    return body;
+  }
+
+  /// Plain description for API title (currency is a separate field).
+  static String plainTitle({
+    required String description,
+    required String category,
+  }) {
+    final trimmed = description.trim();
+    if (trimmed.isNotEmpty) return _escapeBody(trimmed);
+    if (category.trim().isNotEmpty) return category.trim();
+    return ExpenseCategories.defaultTitleFallback;
+  }
+
+  @Deprecated('Use plainTitle + currency field')
   static String encodeTitle({
     required String description,
     required AppCurrency currency,
     required String category,
   }) {
-    final trimmed = description.trim();
-    final body = trimmed.isNotEmpty
-        ? trimmed
-        : (category.trim().isNotEmpty ? category.trim() : 'Harcama');
+    final body = plainTitle(description: description, category: category);
     return '[${currency.code}] $body';
   }
 
@@ -152,26 +176,23 @@ class ExpenseDto {
       category: json['category'] ?? '',
       dateMilliseconds:
           DateTime.parse(json['date'] as String).millisecondsSinceEpoch,
-      description: explicit != null ? rawTitle : decoded.description,
+      description: explicit != null
+          ? (decoded.migrated ? rawTitle : decoded.description)
+          : decoded.description,
       kind: TransactionKind.fromApi(json['kind']),
     );
   }
 
   Map<String, dynamic> toApiJson() {
-    // Send the user's calendar day as UTC noon so month budgets don't
-    // shift (e.g. TR midnight → previous UTC day/month).
     final local = DateTime.fromMillisecondsSinceEpoch(dateMilliseconds);
     final budgetDay = DateTime.utc(local.year, local.month, local.day, 12);
 
     return {
-      'title': encodeTitle(
-        description: description,
-        currency: currency,
-        category: category,
-      ),
+      'title': plainTitle(description: description, category: category),
       'amount': amount,
       'date': budgetDay.toIso8601String(),
       'category': category,
+      'currency': currency.code,
       'kind': kind.apiValue,
     };
   }

@@ -156,7 +156,8 @@ void main() {
     expect(request.method, 'POST');
     expect(request.path, '/expenses');
     final sent = request.body as Map<String, dynamic>;
-    expect(sent['title'], '[USD] Groceries');
+    expect(sent['title'], 'Groceries');
+    expect(sent['currency'], 'USD');
     expect(sent['amount'], 42.5);
   });
 

@@ -73,7 +73,7 @@ void main() {
       expect(decoded.migrated, isTrue);
     });
 
-    test('toApiJson encodes currency into title', () {
+    test('toApiJson sends plain title and currency field', () {
       final dto = ExpenseDto(
         id: 'id-1',
         userId: 'user-1',
@@ -87,11 +87,29 @@ void main() {
 
       final json = dto.toApiJson();
 
-      expect(json['title'], '[GBP] Electricity');
+      expect(json['title'], 'Electricity');
+      expect(json['currency'], 'GBP');
       expect(json['amount'], 12.0);
       expect(json['category'], 'Bills');
       expect(json['kind'], 'Expense');
       expect(json.containsKey('userId'), isFalse);
+    });
+
+    test('plainTitle escapes user-typed [EUR] so it is not a currency code', () {
+      final title = ExpenseDto.plainTitle(
+        description: '[EUR] kira',
+        category: 'Fatura',
+      );
+      expect(title.startsWith('［EUR］'), isTrue);
+
+      final encodedLegacy = ExpenseDto.encodeTitle(
+        description: '[EUR] kira',
+        currency: AppCurrency.tryLira,
+        category: 'Fatura',
+      );
+      final decoded = ExpenseDto.decodeTitle(encodedLegacy);
+      expect(decoded.currency, AppCurrency.tryLira);
+      expect(decoded.description, '[EUR] kira');
     });
 
     test('round-trips through entity preserving currency', () {

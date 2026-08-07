@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -81,18 +82,50 @@ AppException appExceptionFromResponse(http.Response response) {
 }
 
 AppException appExceptionFromError(Object error) {
-  final text = error.toString().toLowerCase();
   if (error is AppException) return error;
 
-  if (text.contains('timeout') || error.runtimeType.toString().contains('Timeout')) {
-    return const AppException(
+  // Prefer concrete types — message text varies by platform/package version.
+  if (error is TimeoutException) {
+    return AppException(
       kind: AppErrorKind.timeout,
       userMessage:
           'İstek zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
-      cause: null,
+      cause: error,
     );
   }
 
+  if (error is http.ClientException) {
+    return AppException(
+      kind: AppErrorKind.noConnection,
+      userMessage:
+          'Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.',
+      cause: error,
+    );
+  }
+
+  // SocketException / HandshakeException live in dart:io — match by type name
+  // so this file stays web-safe without importing dart:io.
+  final typeName = error.runtimeType.toString();
+  if (typeName.contains('SocketException') ||
+      typeName.contains('HandshakeException')) {
+    return AppException(
+      kind: AppErrorKind.noConnection,
+      userMessage:
+          'Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.',
+      cause: error,
+    );
+  }
+
+  // Last-resort text fallback (should rarely hit).
+  final text = error.toString().toLowerCase();
+  if (text.contains('timeout')) {
+    return AppException(
+      kind: AppErrorKind.timeout,
+      userMessage:
+          'İstek zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+      cause: error,
+    );
+  }
   if (text.contains('socket') ||
       text.contains('failed host lookup') ||
       text.contains('connection refused') ||

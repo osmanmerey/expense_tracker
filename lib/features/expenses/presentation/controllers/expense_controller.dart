@@ -3,9 +3,10 @@ import 'package:get/get.dart';
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/fixed_exchange_rates.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/l10n/l10n_ext.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/notifications/budget_alert_coordinator.dart';
+import '../../../../core/utils/turkish_text.dart';
 import '../../../auth/domain/repositories/i_auth_repository.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../domain/entities/expense.dart';
@@ -95,14 +96,13 @@ class ExpenseController extends GetxController {
       list = list.where((e) => e.kind == kind);
     }
 
-    final query = searchQuery.value.trim().toLowerCase();
+    final query = searchQuery.value.trim();
     if (query.isNotEmpty) {
       list = list.where((e) {
         final kindEn = e.kind == TransactionKind.income ? 'income' : 'expense';
         final haystack =
-            '${e.category} ${e.description} ${e.currency.code} ${e.kind.labelTr} $kindEn'
-                .toLowerCase();
-        return haystack.contains(query);
+            '${e.category} ${e.description} ${e.currency.code} ${e.kind.labelTr} $kindEn';
+        return turkishContains(haystack, query);
       });
     }
 
@@ -357,11 +357,13 @@ class ExpenseController extends GetxController {
     }
   }
 
-  Future<void> deleteExpense(String id) async {
+  /// Returns `true` only when the remote delete succeeded.
+  Future<bool> deleteExpense(String id) async {
     try {
       await _expenseRepository.deleteExpense(id);
       await loadExpenses();
       _refreshBudgetsIfPresent();
+      return true;
     } catch (e) {
       final error = e is AppException
           ? e
@@ -374,6 +376,7 @@ class ExpenseController extends GetxController {
       Get.snackbar(l10nOf().error, error.userMessage,
           snackPosition: SnackPosition.BOTTOM);
       await loadExpenses();
+      return false;
     }
   }
 }

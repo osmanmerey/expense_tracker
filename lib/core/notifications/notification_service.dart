@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/l10n_ext.dart';
 import '../routes/app_routes.dart';
 import 'notification_payloads.dart';
 import 'reminder_schedule.dart';
@@ -127,10 +128,11 @@ class NotificationService extends GetxService {
         hour: hour,
       );
 
+      final l10n = l10nOf();
       await _plugin.zonedSchedule(
         id: NotificationIds.dailyReminder,
-        title: 'Harcama hatırlatıcısı',
-        body: 'Bugünkü gelir/giderlerini kaydetmeyi unutma.',
+        title: l10n.notifDailyTitle,
+        body: l10n.notifDailyBody,
         scheduledDate: when,
         notificationDetails: _details(),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -148,9 +150,10 @@ class NotificationService extends GetxService {
   }) async {
     if (!_ready) return;
     try {
+      final l10n = l10nOf();
       await _plugin.show(
         id: NotificationIds.budgetAlert,
-        title: 'Bütçe limiti aşıldı',
+        title: l10n.notifBudgetTitle,
         body: '$categoryLabel — $detail',
         notificationDetails: _details(importance: Importance.high),
         payload: NotificationPayloads.budgetAlert,
@@ -161,10 +164,11 @@ class NotificationService extends GetxService {
   }
 
   Future<void> showTestNotification() async {
+    final l10n = l10nOf();
     if (!_ready) {
       Get.snackbar(
-        'Bildirim',
-        'Bu platformda yerel bildirim desteklenmiyor.',
+        l10n.notifLabel,
+        l10n.notifUnsupported,
         snackPosition: SnackPosition.BOTTOM,
       );
       return;
@@ -172,14 +176,14 @@ class NotificationService extends GetxService {
     try {
       await _plugin.show(
         id: NotificationIds.test,
-        title: 'Test bildirimi',
-        body: 'Bildirimler çalışıyor.',
+        title: l10n.notifTestTitle,
+        body: l10n.notifTestBody,
         notificationDetails: _details(),
         payload: NotificationPayloads.test,
       );
     } catch (e) {
       Get.snackbar(
-        'Bildirim',
+        l10n.notifLabel,
         'Gönderilemedi: $e',
         snackPosition: SnackPosition.BOTTOM,
       );

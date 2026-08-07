@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/problem_details.dart';
@@ -47,7 +49,7 @@ class ApiBudgetRepository implements IBudgetRepository {
     };
     final response = await _apiClient.post('/budgets', body);
     if (response.statusCode != 201 && response.statusCode != 200) {
-      final error = appExceptionFromResponse(response);
+      final error = _mapBudgetWriteError(response);
       logAppException('ApiBudgetRepository.createBudget', error);
       throw error;
     }
@@ -71,7 +73,7 @@ class ApiBudgetRepository implements IBudgetRepository {
     };
     final response = await _apiClient.put('/budgets/$id', body);
     if (response.statusCode != 204 && response.statusCode != 200) {
-      final error = appExceptionFromResponse(response);
+      final error = _mapBudgetWriteError(response);
       logAppException('ApiBudgetRepository.updateBudget', error);
       throw error;
     }
@@ -85,5 +87,40 @@ class ApiBudgetRepository implements IBudgetRepository {
       logAppException('ApiBudgetRepository.deleteBudget', error);
       throw error;
     }
+  }
+
+  /// Safety net until API always returns TR detail (matches API ErrorMessages).
+  static const _budgetDuplicateTr =
+      'Bu kategori ve ay için zaten bir bütçe var.';
+
+  AppException _mapBudgetWriteError(http.Response response) {
+    final error = appExceptionFromResponse(response);
+    if (error.statusCode == 409 || error.kind == AppErrorKind.conflict) {
+      final detail = error.userMessage.toLowerCase();
+      // Prefer known budget-duplicate; keep other conflicts' API detail.
+      if (detail.contains('budget') ||
+          detail.contains('bütçe') ||
+          detail.contains('category and month') ||
+          detail.contains('e-posta') ||
+          detail.contains('email')) {
+        final isEmail = detail.contains('e-posta') || detail.contains('email');
+        if (isEmail) return error;
+        return AppException(
+          kind: AppErrorKind.conflict,
+          userMessage: _budgetDuplicateTr,
+          statusCode: error.statusCode,
+          traceId: error.traceId,
+          cause: error.cause,
+        );
+      }
+      return AppException(
+        kind: AppErrorKind.conflict,
+        userMessage: _budgetDuplicateTr,
+        statusCode: error.statusCode,
+        traceId: error.traceId,
+        cause: error.cause,
+      );
+    }
+    return error;
   }
 }
