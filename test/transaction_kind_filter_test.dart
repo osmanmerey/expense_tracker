@@ -26,6 +26,9 @@ class _Auth implements IAuthRepository {
   String? getCurrentUserEmail() => 'u1@example.com';
 
   @override
+  String? getCurrentUserRole() => null;
+
+  @override
   Future<ForgotPasswordResult> requestPasswordReset(String email) async =>
       const ForgotPasswordResult(message: 'ok');
 
@@ -40,28 +43,30 @@ class _Auth implements IAuthRepository {
 class _Repo implements IExpenseRepository {
   @override
   Future<ExpenseLoadResult> getExpenses(String userId) async =>
-      ExpenseLoadResult(expenses: [
-        Expense(
-          id: '1',
-          userId: 'u1',
-          amount: 10,
-          currency: AppCurrency.tryLira,
-          category: 'Yemek',
-          date: DateTime(2026, 1, 10),
-          description: 'Kahve',
-          kind: TransactionKind.expense,
-        ),
-        Expense(
-          id: '2',
-          userId: 'u1',
-          amount: 1000,
-          currency: AppCurrency.tryLira,
-          category: 'Maaş',
-          date: DateTime(2026, 1, 1),
-          description: 'Ocak',
-          kind: TransactionKind.income,
-        ),
-      ]);
+      ExpenseLoadResult(
+        expenses: [
+          Expense(
+            id: '1',
+            userId: 'u1',
+            amount: 10,
+            currency: AppCurrency.tryLira,
+            category: 'Yemek',
+            date: DateTime(2026, 1, 10),
+            description: 'Kahve',
+            kind: TransactionKind.expense,
+          ),
+          Expense(
+            id: '2',
+            userId: 'u1',
+            amount: 1000,
+            currency: AppCurrency.tryLira,
+            category: 'Maaş',
+            date: DateTime(2026, 1, 1),
+            description: 'Ocak',
+            kind: TransactionKind.income,
+          ),
+        ],
+      );
 
   @override
   Future<void> addExpense(Expense expense) async {}

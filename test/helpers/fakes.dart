@@ -10,6 +10,7 @@ class FakeTokenStorage extends TokenStorage {
   String? _token;
   String? _userId;
   String? _email;
+  String? _role;
 
   @override
   Future<void> init() async {}
@@ -24,6 +25,9 @@ class FakeTokenStorage extends TokenStorage {
   String? get email => _email;
 
   @override
+  String? get role => _role;
+
+  @override
   Future<void> saveSession({
     required String token,
     required String userId,
@@ -33,6 +37,7 @@ class FakeTokenStorage extends TokenStorage {
     _token = token;
     _userId = userId;
     _email = email;
+    _role = role;
   }
 
   @override
@@ -40,6 +45,7 @@ class FakeTokenStorage extends TokenStorage {
     _token = null;
     _userId = null;
     _email = null;
+    _role = null;
   }
 }
 
@@ -76,12 +82,14 @@ class FakeHttpClient extends http.BaseClient {
       throw error;
     }
 
-    final response = handler?.call(method, path, body) ?? http.Response('', 200);
+    final response =
+        handler?.call(method, path, body) ?? http.Response('', 200);
     return http.StreamedResponse(
       Stream<List<int>>.value(response.bodyBytes),
       response.statusCode,
       headers: {
-        'content-type': response.headers['content-type'] ??
+        'content-type':
+            response.headers['content-type'] ??
             'application/json; charset=utf-8',
         ...response.headers,
       },
@@ -110,7 +118,7 @@ class FakeApiClient extends ApiClient {
   FakeApiClient() : this._(FakeTokenStorage(), FakeHttpClient());
 
   FakeApiClient._(FakeTokenStorage storage, this.fakeHttp)
-      : super(storage, client: fakeHttp);
+    : super(storage, client: fakeHttp);
 
   final FakeHttpClient fakeHttp;
 
@@ -119,11 +127,10 @@ class FakeApiClient extends ApiClient {
 
   set handler(
     http.Response Function(String method, String path, Object? body)? value,
-  ) =>
-      fakeHttp.handler = value;
+  ) => fakeHttp.handler = value;
 
-  http.Response Function(String method, String path, Object? body)? get handler =>
-      fakeHttp.handler;
+  http.Response Function(String method, String path, Object? body)?
+  get handler => fakeHttp.handler;
 
   set throwOnNext(Object? value) => fakeHttp.throwOnNext = value;
 

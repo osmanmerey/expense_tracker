@@ -44,15 +44,10 @@ class ExpensesPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.transactionsTitle),
         actions: [
-          // Kullanıcı admin ise yönetim paneli butonu görünür
-          if (authController.currentUserRole == 'admin')
+          if (authController.isAdmin)
             IconButton(
               tooltip: 'Yönetim Paneli',
-              onPressed: () {
-                // Not: Admin sayfanızın rotası AppRoutes içinde tanımlıysa
-                // AppRoutes.admin şeklinde de yazabilirsiniz.
-                Get.toNamed('/admin');
-              },
+              onPressed: () => Get.toNamed(AppRoutes.admin),
               icon: const Icon(Icons.admin_panel_settings_outlined),
             ),
           IconButton(
@@ -75,8 +70,11 @@ class ExpensesPage extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.cloud_off_outlined,
-                          size: 56, color: colors.error),
+                      Icon(
+                        Icons.cloud_off_outlined,
+                        size: 56,
+                        color: colors.error,
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         l10n.connectionErrorTitle,
@@ -111,8 +109,7 @@ class ExpensesPage extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.receipt_long,
-                          size: 72, color: colors.outline),
+                      Icon(Icons.receipt_long, size: 72, color: colors.outline),
                       const SizedBox(height: 16),
                       Text(
                         l10n.noRecordsYet,
@@ -351,9 +348,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                         ),
                       ),
                       label: Text(
-                        count > 0
-                            ? l10n.filtersActive(count)
-                            : l10n.filters,
+                        count > 0 ? l10n.filtersActive(count) : l10n.filters,
                       ),
                     );
                   }),
@@ -392,9 +387,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                       label: Text(l10n.hideChart),
                     ),
                   ),
-                  CategoryPieChart(
-                    expenses: controller.visibleExpenseOnly,
-                  ),
+                  CategoryPieChart(expenses: controller.visibleExpenseOnly),
                 ],
               );
             }),
@@ -436,8 +429,10 @@ class _ExpensesScrollBody extends StatelessWidget {
                         ),
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child:
-                        Icon(Icons.delete_outline, color: colors.onError),
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: colors.onError,
+                        ),
                       ),
                       onDismissed: (_) async {
                         final ok = await controller.deleteExpense(expense.id);
@@ -464,8 +459,10 @@ class _ExpensesScrollBody extends StatelessWidget {
                               expense.category,
                               brightness: brightness,
                             ),
-                            child:
-                            Icon(categoryIcon(expense.category), size: 22),
+                            child: Icon(
+                              categoryIcon(expense.category),
+                              size: 22,
+                            ),
                           ),
                           title: Text(
                             expense.category,
@@ -657,9 +654,7 @@ class _FiltersPanelState extends State<_FiltersPanel> {
                       label: Text(c.code),
                       selected: selected == c,
                       onSelected: (selectedChip) =>
-                          controller.setCurrencyFilter(
-                            selectedChip ? c : null,
-                          ),
+                          controller.setCurrencyFilter(selectedChip ? c : null),
                     ),
                 ],
               );
@@ -694,10 +689,7 @@ class _FiltersPanelState extends State<_FiltersPanel> {
               );
             }),
             const SizedBox(height: 10),
-            Text(
-              l10n.sortLabel,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            Text(l10n.sortLabel, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 6),
             Obx(() {
               final mode = controller.sortMode.value;

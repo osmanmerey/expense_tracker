@@ -26,6 +26,9 @@ class _FakeAuthRepo implements IAuthRepository {
   String? getCurrentUserEmail() => 'u1@example.com';
 
   @override
+  String? getCurrentUserRole() => null;
+
+  @override
   Future<ForgotPasswordResult> requestPasswordReset(String email) async =>
       const ForgotPasswordResult(message: 'ok');
 
@@ -87,7 +90,8 @@ void main() {
       isStale: true,
       error: const AppException(
         kind: AppErrorKind.noConnection,
-        userMessage: 'Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.',
+        userMessage:
+            'Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.',
       ),
     );
 

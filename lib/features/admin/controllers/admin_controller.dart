@@ -17,6 +17,8 @@ class UserModel {
       role: json['role'] ?? 'user',
     );
   }
+
+  bool get isAdmin => role.toLowerCase() == 'admin';
 }
 
 class AdminExpenseModel {
@@ -40,7 +42,8 @@ class AdminExpenseModel {
       final kindObj = json['kind'];
       if (kindObj is int && kindObj == 1) {
         isIncomeCalc = true;
-      } else if (kindObj is String && kindObj.toString().toLowerCase() == 'income') {
+      } else if (kindObj is String &&
+          kindObj.toString().toLowerCase() == 'income') {
         isIncomeCalc = true;
       }
     }
@@ -79,7 +82,12 @@ class AdminController extends GetxController {
         usersList.value = data.map((e) => UserModel.fromJson(e)).toList();
       }
     } catch (e) {
-      Get.snackbar('Hata', 'Kullanıcılar yüklenemedi', backgroundColor: Colors.redAccent, colorText: Colors.white);
+      Get.snackbar(
+        'Hata',
+        'Kullanıcılar yüklenemedi',
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     } finally {
       isLoading.value = false;
     }
@@ -94,10 +102,17 @@ class AdminController extends GetxController {
       final response = await _apiClient.get('/Expenses/user/${user.id}');
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        selectedUserExpenses.value = data.map((e) => AdminExpenseModel.fromJson(e)).toList();
+        selectedUserExpenses.value = data
+            .map((e) => AdminExpenseModel.fromJson(e))
+            .toList();
       }
     } catch (e) {
-      Get.snackbar('Hata', 'Hareketler yüklenemedi', backgroundColor: Colors.redAccent, colorText: Colors.white);
+      Get.snackbar(
+        'Hata',
+        'Hareketler yüklenemedi',
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     } finally {
       isExpensesLoading.value = false;
     }
@@ -115,18 +130,36 @@ class AdminController extends GetxController {
 
   String _getCurrencySymbol(String code) {
     switch (code.toUpperCase()) {
-      case 'USD': return '\$';
-      case 'EUR': return '€';
-      case 'TRY': return '₺';
-      case 'GBP': return '£';
-      default: return code;
+      case 'USD':
+        return '\$';
+      case 'EUR':
+        return '€';
+      case 'TRY':
+        return '₺';
+      case 'GBP':
+        return '£';
+      default:
+        return code;
     }
   }
 
   String _formatDate(String dateStr) {
     try {
       final DateTime d = DateTime.parse(dateStr);
-      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      const months = [
+        'Oca',
+        'Şub',
+        'Mar',
+        'Nis',
+        'May',
+        'Haz',
+        'Tem',
+        'Ağu',
+        'Eyl',
+        'Eki',
+        'Kas',
+        'Ara',
+      ];
       return '${d.day} ${months[d.month - 1]} ${d.year}';
     } catch (e) {
       return dateStr.split('T').first;
@@ -135,11 +168,16 @@ class AdminController extends GetxController {
 
   IconData _getCategoryIcon(String title) {
     final t = title.toLowerCase();
-    if (t.contains('ulaşım') || t.contains('bilet') || t.contains('benzin')) return Icons.directions_car;
-    if (t.contains('doğalgaz') || t.contains('fatura') || t.contains('su')) return Icons.receipt_long;
-    if (t.contains('maaş') || t.contains('gelir')) return Icons.account_balance_wallet;
-    if (t.contains('market') || t.contains('bakkal')) return Icons.shopping_cart;
-    if (t.contains('yemek') || t.contains('kafe') || t.contains('restoran')) return Icons.restaurant;
+    if (t.contains('ulaşım') || t.contains('bilet') || t.contains('benzin'))
+      return Icons.directions_car;
+    if (t.contains('doğalgaz') || t.contains('fatura') || t.contains('su'))
+      return Icons.receipt_long;
+    if (t.contains('maaş') || t.contains('gelir'))
+      return Icons.account_balance_wallet;
+    if (t.contains('market') || t.contains('bakkal'))
+      return Icons.shopping_cart;
+    if (t.contains('yemek') || t.contains('kafe') || t.contains('restoran'))
+      return Icons.restaurant;
     if (t.contains('kira') || t.contains('ev')) return Icons.home;
     return Icons.category;
   }
@@ -150,24 +188,40 @@ class AdminController extends GetxController {
         backgroundColor: const Color(0xFF2A2D3E),
         title: Text(
           '$email Hesap Hareketleri',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: SizedBox(
           width: 450,
           height: 550,
           child: Obx(() {
             if (isExpensesLoading.value) {
-              return const Center(child: CircularProgressIndicator(color: Colors.blueAccent));
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.blueAccent),
+              );
             }
             if (selectedUserExpenses.isEmpty) {
-              return const Center(child: Text("Henüz bir kayıt yok.", style: TextStyle(color: Colors.white54)));
+              return const Center(
+                child: Text(
+                  "Henüz bir kayıt yok.",
+                  style: TextStyle(color: Colors.white54),
+                ),
+              );
             }
 
             // Özet Bilgileri Hesapla
-            double totalIncome = selectedUserExpenses.where((e) => e.isIncome).fold(0, (sum, e) => sum + e.amount);
-            double totalExpense = selectedUserExpenses.where((e) => !e.isIncome).fold(0, (sum, e) => sum + e.amount);
+            double totalIncome = selectedUserExpenses
+                .where((e) => e.isIncome)
+                .fold(0, (sum, e) => sum + e.amount);
+            double totalExpense = selectedUserExpenses
+                .where((e) => !e.isIncome)
+                .fold(0, (sum, e) => sum + e.amount);
             double netBalance = totalIncome - totalExpense;
-            Color balanceColor = netBalance >= 0 ? Colors.greenAccent : Colors.redAccent;
+            Color balanceColor = netBalance >= 0
+                ? Colors.greenAccent
+                : Colors.redAccent;
 
             return Column(
               children: [
@@ -183,10 +237,17 @@ class AdminController extends GetxController {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text("Net Durum:", style: TextStyle(color: Colors.white70, fontSize: 16)),
+                      const Text(
+                        "Net Durum:",
+                        style: TextStyle(color: Colors.white70, fontSize: 16),
+                      ),
                       Text(
                         '${netBalance >= 0 ? '+' : ''}${_formatCurrency(netBalance)}',
-                        style: TextStyle(color: balanceColor, fontSize: 20, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: balanceColor,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -197,7 +258,9 @@ class AdminController extends GetxController {
                   child: ListView(
                     children: selectedUserExpenses.map((exp) {
                       final isInc = exp.isIncome;
-                      final color = isInc ? Colors.greenAccent : Colors.redAccent;
+                      final color = isInc
+                          ? Colors.greenAccent
+                          : Colors.redAccent;
                       final prefix = isInc ? '+' : '-';
                       final icon = _getCategoryIcon(exp.title);
 
@@ -216,11 +279,17 @@ class AdminController extends GetxController {
                           ),
                           title: Text(
                             exp.title,
-                            style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
                           subtitle: Text(
                             _formatDate(exp.date),
-                            style: const TextStyle(fontSize: 12, color: Colors.white54),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white54,
+                            ),
                           ),
                           trailing: Text(
                             '$prefix${_formatCurrency(exp.amount)} ${_getCurrencySymbol(exp.currency)}',
@@ -242,15 +311,18 @@ class AdminController extends GetxController {
         actions: [
           TextButton(
             onPressed: () => Get.back(),
-            child: const Text('Kapat', style: TextStyle(color: Colors.tealAccent, fontSize: 16)),
-          )
+            child: const Text(
+              'Kapat',
+              style: TextStyle(color: Colors.tealAccent, fontSize: 16),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Future<void> changeRole(String id, String newRole) async {
-    await _apiClient.put('/Users/$id/role', jsonEncode(newRole));
+    await _apiClient.put('/Users/$id/role', {'role': newRole});
     fetchUsers();
   }
 

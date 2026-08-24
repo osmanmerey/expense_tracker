@@ -28,9 +28,7 @@ class SettingsPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.surface,
-      appBar: AppBar(
-        title: Text(l10n.settingsTitle),
-      ),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: AnimatedMeshBackground(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -62,60 +60,56 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ),
-// ==========================================
-// YÖNETİM PANELİ (GERÇEK GÜVENLİK KONTROLÜ)
-// ==========================================
+            // ==========================================
+            // YÖNETİM PANELİ (GERÇEK GÜVENLİK KONTROLÜ)
+            // ==========================================
             Builder(
-                builder: (context) {
-                  // E-posta bilgisini alıyoruz
-                  final currentEmail = auth.currentUserEmail ?? '';
+              builder: (context) {
+                if (!auth.isAdmin) return const SizedBox.shrink();
 
-                  // Admin kontrolünü yapıyoruz
-                  final isAdmin = currentEmail.toLowerCase() == 'admin@expensetracker.com';
-
-                  // Admin değilse ekranda hiçbir şey gösterme
-                  if (!isAdmin) return const SizedBox.shrink();
-
-                  // Admin ise paneli göster
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 24),
-                      Text(
-                        'Yönetim',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                // Admin ise paneli göster
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 24),
+                    Text(
+                      'Yönetim',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.error,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 2,
+                      color: colors.errorContainer.withOpacity(0.1),
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.admin_panel_settings,
                           color: colors.error,
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Card(
-                        elevation: 2,
-                        color: colors.errorContainer.withOpacity(0.1),
-                        child: ListTile(
-                          leading: Icon(Icons.admin_panel_settings, color: colors.error),
-                          title: Text(
-                            'Yönetici Paneli (Admin)',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: colors.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        title: Text(
+                          'Yönetici Paneli (Admin)',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.bold,
                           ),
-                          subtitle: Text(
-                            'Kullanıcı rolleri ve sistem yönetimi',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Get.toNamed(AppRoutes.admin),
                         ),
+                        subtitle: Text(
+                          'Kullanıcı rolleri ve sistem yönetimi',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Get.toNamed(AppRoutes.admin),
                       ),
-                    ],
-                  );
-                }
+                    ),
+                  ],
+                );
+              },
             ),
-// ==========================================
+            // ==========================================
             const SizedBox(height: 24),
             Text(
               l10n.sectionBudget,
@@ -220,7 +214,9 @@ class SettingsPage extends StatelessWidget {
                 final isDark = settings.themeMode.value == ThemeMode.dark;
                 return SwitchListTile(
                   secondary: Icon(
-                    isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                    isDark
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
                     color: colors.primary,
                   ),
                   title: Text(
@@ -247,36 +243,36 @@ class SettingsPage extends StatelessWidget {
                 onPressed: loading
                     ? null
                     : () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: Text(l10n.logoutConfirmTitle),
-                      content: Text(l10n.logoutConfirmBody),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                          child: Text(l10n.cancel),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                          child: Text(l10n.logout),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok == true) {
-                    await auth.logout();
-                  }
-                },
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text(l10n.logoutConfirmTitle),
+                            content: Text(l10n.logoutConfirmBody),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: Text(l10n.cancel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: Text(l10n.logout),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok == true) {
+                          await auth.logout();
+                        }
+                      },
                 icon: loading
                     ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.onSecondaryContainer,
-                  ),
-                )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.onSecondaryContainer,
+                        ),
+                      )
                     : const Icon(Icons.logout),
                 label: Text(loading ? l10n.loggingOut : l10n.logout),
                 style: FilledButton.styleFrom(

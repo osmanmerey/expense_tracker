@@ -25,6 +25,9 @@ class _Auth implements IAuthRepository {
   String? getCurrentUserEmail() => 'u1@example.com';
 
   @override
+  String? getCurrentUserRole() => null;
+
+  @override
   Future<ForgotPasswordResult> requestPasswordReset(String email) async =>
       const ForgotPasswordResult(message: 'ok');
 
@@ -39,26 +42,28 @@ class _Auth implements IAuthRepository {
 class _Repo implements IExpenseRepository {
   @override
   Future<ExpenseLoadResult> getExpenses(String userId) async =>
-      ExpenseLoadResult(expenses: [
-        Expense(
-          id: '1',
-          userId: 'u1',
-          amount: 10,
-          currency: AppCurrency.usd,
-          category: 'A',
-          date: DateTime(2026, 1, 1),
-          description: 'usd',
-        ),
-        Expense(
-          id: '2',
-          userId: 'u1',
-          amount: 20,
-          currency: AppCurrency.eur,
-          category: 'B',
-          date: DateTime(2026, 1, 1),
-          description: 'eur',
-        ),
-      ]);
+      ExpenseLoadResult(
+        expenses: [
+          Expense(
+            id: '1',
+            userId: 'u1',
+            amount: 10,
+            currency: AppCurrency.usd,
+            category: 'A',
+            date: DateTime(2026, 1, 1),
+            description: 'usd',
+          ),
+          Expense(
+            id: '2',
+            userId: 'u1',
+            amount: 20,
+            currency: AppCurrency.eur,
+            category: 'B',
+            date: DateTime(2026, 1, 1),
+            description: 'eur',
+          ),
+        ],
+      );
 
   @override
   Future<void> addExpense(Expense expense) async {}
@@ -80,23 +85,34 @@ void main() {
 
   tearDown(Get.reset);
 
-  test('currency filter changes visibility only, not record currency', () async {
-    await controller.loadExpenses();
+  test(
+    'currency filter changes visibility only, not record currency',
+    () async {
+      await controller.loadExpenses();
 
-    expect(controller.expenses.every((e) => e.currency == AppCurrency.usd || e.currency == AppCurrency.eur),
-        isTrue);
+      expect(
+        controller.expenses.every(
+          (e) => e.currency == AppCurrency.usd || e.currency == AppCurrency.eur,
+        ),
+        isTrue,
+      );
 
-    controller.setCurrencyFilter(AppCurrency.usd);
-    expect(controller.visibleExpenses, hasLength(1));
-    expect(controller.visibleExpenses.first.currency, AppCurrency.usd);
-    expect(controller.expenses.firstWhere((e) => e.id == '2').currency,
-        AppCurrency.eur);
+      controller.setCurrencyFilter(AppCurrency.usd);
+      expect(controller.visibleExpenses, hasLength(1));
+      expect(controller.visibleExpenses.first.currency, AppCurrency.usd);
+      expect(
+        controller.expenses.firstWhere((e) => e.id == '2').currency,
+        AppCurrency.eur,
+      );
 
-    controller.setCurrencyFilter(null);
-    expect(controller.visibleExpenses, hasLength(2));
-    expect(controller.expenses.firstWhere((e) => e.id == '1').currency,
-        AppCurrency.usd);
-  });
+      controller.setCurrencyFilter(null);
+      expect(controller.visibleExpenses, hasLength(2));
+      expect(
+        controller.expenses.firstWhere((e) => e.id == '1').currency,
+        AppCurrency.usd,
+      );
+    },
+  );
 
   test('totalInTry uses fixed rates on visible set', () async {
     await controller.loadExpenses();

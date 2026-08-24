@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../auth/admin_middleware.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
@@ -17,12 +18,10 @@ abstract final class AppPages {
   static final pages = <GetPage<dynamic>>[
     GetPage(
       name: AppRoutes.admin,
-      page: () => const AdminDashboardPage(), // (Bu sayfanın importunu en üste eklemeyi unutma)
+      page: () => const AdminDashboardPage(),
+      middlewares: [AdminMiddleware()],
     ),
-    GetPage(
-      name: AppRoutes.auth,
-      page: () => const AuthPage(),
-    ),
+    GetPage(name: AppRoutes.auth, page: () => const AuthPage()),
     GetPage(
       name: AppRoutes.forgotPassword,
       page: () => const ForgotPasswordPage(),
@@ -31,10 +30,7 @@ abstract final class AppPages {
       name: AppRoutes.resetPassword,
       page: () => const ResetPasswordPage(),
     ),
-    GetPage(
-      name: AppRoutes.expenses,
-      page: () => const ExpensesPage(),
-    ),
+    GetPage(name: AppRoutes.expenses, page: () => const ExpensesPage()),
     GetPage(
       name: AppRoutes.expenseForm,
       page: () {
@@ -43,14 +39,8 @@ abstract final class AppPages {
         return ExpenseFormPage(expenseToEdit: expense);
       },
     ),
-    GetPage(
-      name: AppRoutes.budgets,
-      page: () => const BudgetsPage(),
-    ),
-    GetPage(
-      name: AppRoutes.settings,
-      page: () => const SettingsPage(),
-    ),
+    GetPage(name: AppRoutes.budgets, page: () => const BudgetsPage()),
+    GetPage(name: AppRoutes.settings, page: () => const SettingsPage()),
     GetPage(
       name: AppRoutes.notificationSettings,
       page: () => const NotificationSettingsPage(),

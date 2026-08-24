@@ -25,6 +25,9 @@ class _Auth implements IAuthRepository {
   String? getCurrentUserEmail() => 'u1@example.com';
 
   @override
+  String? getCurrentUserRole() => null;
+
+  @override
   Future<ForgotPasswordResult> requestPasswordReset(String email) async =>
       const ForgotPasswordResult(message: 'ok');
 
@@ -39,35 +42,37 @@ class _Auth implements IAuthRepository {
 class _Repo implements IExpenseRepository {
   @override
   Future<ExpenseLoadResult> getExpenses(String userId) async =>
-      ExpenseLoadResult(expenses: [
-        Expense(
-          id: '1',
-          userId: 'u1',
-          amount: 10,
-          currency: AppCurrency.tryLira,
-          category: 'Yemek',
-          date: DateTime(2026, 1, 10),
-          description: 'Kahve',
-        ),
-        Expense(
-          id: '2',
-          userId: 'u1',
-          amount: 50,
-          currency: AppCurrency.usd,
-          category: 'Ulaşım',
-          date: DateTime(2026, 2, 1),
-          description: 'Taxi',
-        ),
-        Expense(
-          id: '3',
-          userId: 'u1',
-          amount: 5,
-          currency: AppCurrency.tryLira,
-          category: 'Market',
-          date: DateTime(2026, 1, 20),
-          description: 'Süt',
-        ),
-      ]);
+      ExpenseLoadResult(
+        expenses: [
+          Expense(
+            id: '1',
+            userId: 'u1',
+            amount: 10,
+            currency: AppCurrency.tryLira,
+            category: 'Yemek',
+            date: DateTime(2026, 1, 10),
+            description: 'Kahve',
+          ),
+          Expense(
+            id: '2',
+            userId: 'u1',
+            amount: 50,
+            currency: AppCurrency.usd,
+            category: 'Ulaşım',
+            date: DateTime(2026, 2, 1),
+            description: 'Taxi',
+          ),
+          Expense(
+            id: '3',
+            userId: 'u1',
+            amount: 5,
+            currency: AppCurrency.tryLira,
+            category: 'Market',
+            date: DateTime(2026, 1, 20),
+            description: 'Süt',
+          ),
+        ],
+      );
 
   @override
   Future<void> addExpense(Expense expense) async {}
@@ -89,16 +94,18 @@ void main() {
 
   tearDown(Get.reset);
 
-  test('search filters by category or description without mutating source',
-      () async {
-    await controller.loadExpenses();
-    controller.setSearchQuery('kahve');
-    expect(controller.visibleExpenses.map((e) => e.id), ['1']);
-    expect(controller.expenses, hasLength(3));
+  test(
+    'search filters by category or description without mutating source',
+    () async {
+      await controller.loadExpenses();
+      controller.setSearchQuery('kahve');
+      expect(controller.visibleExpenses.map((e) => e.id), ['1']);
+      expect(controller.expenses, hasLength(3));
 
-    controller.setSearchQuery('ulaşım');
-    expect(controller.visibleExpenses.map((e) => e.id), ['2']);
-  });
+      controller.setSearchQuery('ulaşım');
+      expect(controller.visibleExpenses.map((e) => e.id), ['2']);
+    },
+  );
 
   test('date range is inclusive by calendar day', () async {
     await controller.loadExpenses();
@@ -112,16 +119,18 @@ void main() {
   test('sort by amount uses TRY equivalents', () async {
     await controller.loadExpenses();
     controller.setSortMode(ExpenseSortMode.amountHigh);
-    expect(
-      controller.visibleExpenses.map((e) => e.id).toList(),
-      ['2', '1', '3'],
-    );
+    expect(controller.visibleExpenses.map((e) => e.id).toList(), [
+      '2',
+      '1',
+      '3',
+    ]);
 
     controller.setSortMode(ExpenseSortMode.dateOldest);
-    expect(
-      controller.visibleExpenses.map((e) => e.id).toList(),
-      ['1', '3', '2'],
-    );
+    expect(controller.visibleExpenses.map((e) => e.id).toList(), [
+      '1',
+      '3',
+      '2',
+    ]);
   });
 
   test('clearListFilters resets search date sort and currency', () async {
