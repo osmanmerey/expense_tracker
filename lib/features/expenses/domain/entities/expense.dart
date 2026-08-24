@@ -1,9 +1,6 @@
-<<<<<<< HEAD
 import '../../../../core/currency/app_currency.dart';
 import 'transaction_kind.dart';
 
-=======
->>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
 class Expense {
   final String id;
   final String userId;
@@ -25,7 +22,6 @@ class Expense {
     this.kind = TransactionKind.expense,
   });
 
-<<<<<<< HEAD
   Expense copyWith({
     String? id,
     String? userId,
@@ -48,29 +44,3 @@ class Expense {
     );
   }
 }
-=======
-  // API'den gelen JSON'ı Dart objesine çevirir
-  factory Expense.fromJson(Map<String, dynamic> json) {
-    return Expense(
-      id: json['id']?.toString() ?? '',
-      userId: json['userId']?.toString() ?? '',
-      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
-      category: json['category'] ?? '',
-      date: json['date'] != null ? DateTime.parse(json['date']) : DateTime.now(),
-      description: json['description'] ?? '',
-    );
-  }
-
-  // Dart objesini API'ye göndermek için JSON'a çevirir
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'userId': userId,
-      'amount': amount,
-      'category': category,
-      'date': date.toIso8601String(),
-      'description': description,
-    };
-  }
-}
->>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
