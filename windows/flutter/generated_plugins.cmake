@@ -3,11 +3,15 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+<<<<<<< HEAD
   cloud_firestore
   firebase_auth
   firebase_core
   flutter_secure_storage_windows
   flutter_timezone
+=======
+  flutter_secure_storage_windows
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

@@ -4,7 +4,10 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   flutter_secure_storage_linux
+<<<<<<< HEAD
   flutter_timezone
+=======
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import 'dart:convert';
 
 import '../../../../core/errors/app_exception.dart';
@@ -12,10 +13,37 @@ class ApiAuthRepository implements IAuthRepository {
   final TokenStorage _tokenStorage;
 
   ApiAuthRepository(this._apiClient, this._tokenStorage);
+=======
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+// Proje ismin farklıysa (expense_tracker yerine) burayı güncellemeyi unutma:
+import 'package:expense_tracker/constants.dart';
+import 'package:expense_tracker/features/auth/domain/repositories/i_auth_repository.dart';
+
+class ApiAuthRepository implements IAuthRepository {
+  final Dio _dio = Dio();
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+
+  static const String _tokenKey = 'jwt_token';
+  static const String _userIdKey = 'user_id';
+
+  String? _currentUserId;
+
+  @override
+  String? getCurrentUserId() {
+    return _currentUserId;
+  }
+
+  Future<void> init() async {
+    _currentUserId = await _secureStorage.read(key: _userIdKey);
+  }
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
 
   @override
   Future<String> login(String email, String password) async {
     try {
+<<<<<<< HEAD
       final response = await _apiClient.post(
         '/auth/login',
         {'email': email, 'password': password},
@@ -48,11 +76,36 @@ class ApiAuthRepository implements IAuthRepository {
       final error = appExceptionFromError(e);
       logAppException('ApiAuthRepository.login', error);
       throw error;
+=======
+      final response = await _dio.post(
+        '${ApiConstants.baseUrl}/Auth/login',
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final token = response.data['token'];
+        final userId = response.data['userId'] ?? email;
+
+        await _secureStorage.write(key: _tokenKey, value: token);
+        await _secureStorage.write(key: _userIdKey, value: userId);
+
+        _currentUserId = userId;
+        return userId;
+      } else {
+        throw Exception('Giriş bilgileri hatalı.');
+      }
+    } catch (e) {
+      throw Exception('Bağlantı hatası: $e');
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
     }
   }
 
   @override
   Future<String> register(String email, String password) async {
+<<<<<<< HEAD
     final name = email.contains('@') ? email.split('@').first : email;
 
     try {
@@ -75,11 +128,30 @@ class ApiAuthRepository implements IAuthRepository {
       final error = appExceptionFromError(e);
       logAppException('ApiAuthRepository.register', error);
       throw error;
+=======
+    try {
+      final response = await _dio.post(
+        '${ApiConstants.baseUrl}/Auth/register',
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return "Kayıt Başarılı";
+      } else {
+        throw Exception('Kayıt başarısız oldu.');
+      }
+    } catch (e) {
+      throw Exception('Kayıt hatası: $e');
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
     }
   }
 
   @override
   Future<void> logout() async {
+<<<<<<< HEAD
     await _tokenStorage.clear();
   }
 
@@ -153,3 +225,10 @@ class ApiAuthRepository implements IAuthRepository {
     }
   }
 }
+=======
+    await _secureStorage.delete(key: _tokenKey);
+    await _secureStorage.delete(key: _userIdKey);
+    _currentUserId = null;
+  }
+}
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43

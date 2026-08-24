@@ -13,7 +13,7 @@ import '../../domain/entities/transaction_kind.dart';
 import '../controllers/expense_controller.dart';
 import '../widgets/category_pie_chart.dart';
 
-class ExpensesPage extends StatelessWidget {
+class ExpensesPage extends StatelessWidget { // ConsumerWidget YERİNE StatelessWidget
   const ExpensesPage({super.key});
 
   IconData _categoryIcon(String category) {
@@ -32,12 +32,16 @@ class ExpensesPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) { // WidgetRef ref SİLİNDİ
     final controller = Get.find<ExpenseController>();
+<<<<<<< HEAD
     final authController = Get.find<AuthController>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.l10n;
+=======
+    // ... geri kalanı tamamen aynı, hiçbir şeye DOKUNMA!
+>>>>>>> fa192d73efcf438167cbd826c1dfbd46a3630d43
 
     return Scaffold(
       backgroundColor: colors.surface,
