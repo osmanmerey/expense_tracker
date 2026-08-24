@@ -20,6 +20,9 @@ class AuthController extends GetxController {
 
   String? get currentUserEmail => _authRepository.getCurrentUserEmail();
 
+  // YENİ EKLENDİ: Artık uygulamanın beyni kullanıcının rolünü biliyor!
+  String? get currentUserRole => _authRepository.getCurrentUserRole();
+
   Future<void> submitAuthForm({
     required String email,
     required String password,
@@ -41,6 +44,9 @@ class AuthController extends GetxController {
     }
 
     if (success) {
+      // YÖNLENDİRME MANTIĞI BURADA:
+      // Eğer kullanıcı adminse ve uygulamanızda ayrı bir admin rotası (örn: AppRoutes.admin) varsa
+      // burayı ona göre güncelleyebiliriz. Şimdilik normal sayfaya atıyoruz, butonu orada göstereceğiz.
       Get.find<ExpenseController>().loadExpenses();
       Get.offAllNamed(AppRoutes.expenses);
     }
@@ -56,9 +62,9 @@ class AuthController extends GetxController {
       final error = e is AppException
           ? e
           : const AppException(
-              kind: AppErrorKind.unknown,
-              userMessage: 'Giriş başarısız. Lütfen tekrar deneyin.',
-            );
+        kind: AppErrorKind.unknown,
+        userMessage: 'Giriş başarısız. Lütfen tekrar deneyin.',
+      );
       logAppException('AuthController.login', error);
       errorMessage.value = error.userMessage;
       return false;
@@ -77,9 +83,9 @@ class AuthController extends GetxController {
       final error = e is AppException
           ? e
           : const AppException(
-              kind: AppErrorKind.unknown,
-              userMessage: 'Kayıt başarısız. Lütfen tekrar deneyin.',
-            );
+        kind: AppErrorKind.unknown,
+        userMessage: 'Kayıt başarısız. Lütfen tekrar deneyin.',
+      );
       logAppException('AuthController.register', error);
       errorMessage.value = error.userMessage;
       return false;
@@ -113,9 +119,9 @@ class AuthController extends GetxController {
       final error = e is AppException
           ? e
           : const AppException(
-              kind: AppErrorKind.unknown,
-              userMessage: 'İstek gönderilemedi. Lütfen tekrar deneyin.',
-            );
+        kind: AppErrorKind.unknown,
+        userMessage: 'İstek gönderilemedi. Lütfen tekrar deneyin.',
+      );
       logAppException('AuthController.requestPasswordReset', error);
       errorMessage.value = error.userMessage;
       return null;
@@ -165,9 +171,9 @@ class AuthController extends GetxController {
       final error = e is AppException
           ? e
           : const AppException(
-              kind: AppErrorKind.unknown,
-              userMessage: 'Şifre sıfırlanamadı. Lütfen tekrar deneyin.',
-            );
+        kind: AppErrorKind.unknown,
+        userMessage: 'Şifre sıfırlanamadı. Lütfen tekrar deneyin.',
+      );
       logAppException('AuthController.resetPassword', error);
       errorMessage.value = error.userMessage;
       return false;
@@ -190,10 +196,10 @@ class AuthController extends GetxController {
       final error = e is AppException
           ? e
           : AppException(
-              kind: AppErrorKind.unknown,
-              userMessage: 'Çıkış yapılamadı. Lütfen tekrar deneyin.',
-              cause: e,
-            );
+        kind: AppErrorKind.unknown,
+        userMessage: 'Çıkış yapılamadı. Lütfen tekrar deneyin.',
+        cause: e,
+      );
       logAppException('AuthController.logout', error);
       errorMessage.value = error.userMessage;
       Get.snackbar('Hata', error.userMessage,

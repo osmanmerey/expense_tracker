@@ -40,6 +40,8 @@ class FirebaseAuthRepository implements IAuthRepository {
       message: 'E-posta kayıtlıysa şifre sıfırlama talimatları gönderildi.',
     );
   }
+  @override
+  String? getCurrentUserRole() => null; // Firebase tarafında henüz rol tutmadığımız için şimdilik null dönüyoruz
 
   @override
   Future<void> resetPassword({

@@ -5,9 +5,8 @@ abstract class IAuthRepository {
   Future<String> register(String email, String password);
   Future<void> logout();
   String? getCurrentUserId();
-
-  /// Display email for the signed-in user, if known.
   String? getCurrentUserEmail();
+  String? getCurrentUserRole();
 
   Future<ForgotPasswordResult> requestPasswordReset(String email);
 

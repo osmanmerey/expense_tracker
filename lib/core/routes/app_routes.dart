@@ -9,4 +9,5 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const languageSettings = '/settings/language';
+  static const admin = '/admin';
 }

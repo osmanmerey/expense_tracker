@@ -60,7 +60,7 @@ void main() async {
 
   Get.put<IBudgetRepository>(ApiBudgetRepository(Get.find<ApiClient>()));
   Get.lazyPut(
-    () => BudgetController(Get.find<IBudgetRepository>()),
+        () => BudgetController(Get.find<IBudgetRepository>()),
     fenix: true,
   );
 
@@ -88,7 +88,7 @@ class MyApp extends StatelessWidget {
     final settings = Get.find<AppSettingsController>();
 
     return Obx(
-      () => GetMaterialApp(
+          () => GetMaterialApp(
         title: 'Expense Tracker',
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
@@ -102,6 +102,7 @@ class MyApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // Orijinal rota sistemini geri açtık:
         initialRoute: initialRoute,
         getPages: AppPages.pages,
       ),

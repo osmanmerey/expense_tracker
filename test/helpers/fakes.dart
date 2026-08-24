@@ -28,6 +28,7 @@ class FakeTokenStorage extends TokenStorage {
     required String token,
     required String userId,
     String? email,
+    String? role,
   }) async {
     _token = token;
     _userId = userId;

@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-
+import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
 import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -15,6 +15,10 @@ import 'app_routes.dart';
 /// Central GetX page table — add new screens here as named routes.
 abstract final class AppPages {
   static final pages = <GetPage<dynamic>>[
+    GetPage(
+      name: AppRoutes.admin,
+      page: () => const AdminDashboardPage(), // (Bu sayfanın importunu en üste eklemeyi unutma)
+    ),
     GetPage(
       name: AppRoutes.auth,
       page: () => const AuthPage(),

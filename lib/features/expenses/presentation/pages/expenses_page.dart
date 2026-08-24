@@ -7,6 +7,7 @@ import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/animated_mesh_background.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/transaction_kind.dart';
 import '../controllers/expense_controller.dart';
@@ -33,6 +34,7 @@ class ExpensesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<ExpenseController>();
+    final authController = Get.find<AuthController>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.l10n;
@@ -42,6 +44,17 @@ class ExpensesPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.transactionsTitle),
         actions: [
+          // Kullanıcı admin ise yönetim paneli butonu görünür
+          if (authController.currentUserRole == 'admin')
+            IconButton(
+              tooltip: 'Yönetim Paneli',
+              onPressed: () {
+                // Not: Admin sayfanızın rotası AppRoutes içinde tanımlıysa
+                // AppRoutes.admin şeklinde de yazabilirsiniz.
+                Get.toNamed('/admin');
+              },
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+            ),
           IconButton(
             tooltip: l10n.tooltipSettings,
             onPressed: () => Get.toNamed(AppRoutes.settings),
@@ -306,8 +319,8 @@ class _ExpensesScrollBody extends StatelessWidget {
                               selected: kind == TransactionKind.expense,
                               onSelected: (selected) =>
                                   controller.setKindFilter(
-                                selected ? TransactionKind.expense : null,
-                              ),
+                                    selected ? TransactionKind.expense : null,
+                                  ),
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
@@ -315,8 +328,8 @@ class _ExpensesScrollBody extends StatelessWidget {
                               selected: kind == TransactionKind.income,
                               onSelected: (selected) =>
                                   controller.setKindFilter(
-                                selected ? TransactionKind.income : null,
-                              ),
+                                    selected ? TransactionKind.income : null,
+                                  ),
                             ),
                           ],
                         ),
@@ -348,7 +361,6 @@ class _ExpensesScrollBody extends StatelessWidget {
               ),
             ),
           ),
-          // Obx must be *inside* SliverToBoxAdapter (not a sliver root).
           SliverToBoxAdapter(
             child: Obx(() {
               if (!controller.showFiltersPanel.value) {
@@ -425,7 +437,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child:
-                            Icon(Icons.delete_outline, color: colors.onError),
+                        Icon(Icons.delete_outline, color: colors.onError),
                       ),
                       onDismissed: (_) async {
                         final ok = await controller.deleteExpense(expense.id);
@@ -453,7 +465,7 @@ class _ExpensesScrollBody extends StatelessWidget {
                               brightness: brightness,
                             ),
                             child:
-                                Icon(categoryIcon(expense.category), size: 22),
+                            Icon(categoryIcon(expense.category), size: 22),
                           ),
                           title: Text(
                             expense.category,
@@ -541,7 +553,6 @@ class _SummaryStat extends StatelessWidget {
   }
 }
 
-/// Inline filter panel (avoids Flutter web modal-bottom-sheet layout bugs).
 class _FiltersPanel extends StatefulWidget {
   final ExpenseController controller;
 
@@ -647,8 +658,8 @@ class _FiltersPanelState extends State<_FiltersPanel> {
                       selected: selected == c,
                       onSelected: (selectedChip) =>
                           controller.setCurrencyFilter(
-                        selectedChip ? c : null,
-                      ),
+                            selectedChip ? c : null,
+                          ),
                     ),
                 ],
               );

@@ -33,11 +33,13 @@ class ApiAuthRepository implements IAuthRepository {
       final user = data['user'] as Map<String, dynamic>;
       final userId = user['id'].toString();
       final userEmail = (user['email'] as String?)?.trim();
+      final userRole = (user['role'] as String?)?.trim();
 
       await _tokenStorage.saveSession(
         token: token,
         userId: userId,
         email: userEmail,
+        role: userRole,
       );
       return userId;
     } on AppException {
@@ -86,6 +88,9 @@ class ApiAuthRepository implements IAuthRepository {
 
   @override
   String? getCurrentUserEmail() => _tokenStorage.email;
+
+  @override
+  String? getCurrentUserRole() => _tokenStorage.role;
 
   @override
   Future<ForgotPasswordResult> requestPasswordReset(String email) async {
