@@ -1,10 +1,12 @@
-// lib/features/auth/presentation/controllers/auth_controller.dart
-
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../domain/repositories/i_auth_repository.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/routes/app_routes.dart';
 import '../../../expenses/presentation/controllers/expense_controller.dart';
-import '../../../expenses/presentation/pages/expenses_page.dart';
+import '../../domain/models/forgot_password_result.dart';
+import '../../domain/models/reset_password_args.dart';
+import '../../domain/repositories/i_auth_repository.dart';
 
 class AuthController extends GetxController {
   final IAuthRepository _authRepository;
@@ -14,23 +16,30 @@ class AuthController extends GetxController {
   var isLoading = false.obs;
   var errorMessage = ''.obs;
 
-  // --- YENİ EKLENEN AKILLI FORM YÖNETİM METODU ---
+  String? get currentUserId => _authRepository.getCurrentUserId();
+
+  String? get currentUserEmail => _authRepository.getCurrentUserEmail();
+
+  String? get currentUserRole => _authRepository.getCurrentUserRole();
+
+  bool get isAdmin {
+    final role = currentUserRole;
+    return role != null && role.toLowerCase() == 'admin';
+  }
+
   Future<void> submitAuthForm({
     required String email,
     required String password,
     required bool isLogin,
   }) async {
-    // 1. Boşlukları temizle
     final cleanEmail = email.trim();
     final cleanPassword = password.trim();
 
-    // 2. Doğrulama (Validation) işlemleri
     if (cleanEmail.isEmpty || cleanPassword.isEmpty) {
-      Get.snackbar("Uyarı", "Lütfen tüm alanları doldurun.", snackPosition: SnackPosition.BOTTOM);
+      errorMessage.value = 'Lütfen tüm alanları doldurun.';
       return;
     }
 
-    // 3. Giriş mi Kayıt mı? Karar ver ve çalıştır
     bool success;
     if (isLogin) {
       success = await login(cleanEmail, cleanPassword);
@@ -38,22 +47,12 @@ class AuthController extends GetxController {
       success = await register(cleanEmail, cleanPassword);
     }
 
-    // 4. Sonuca göre Yönlendirme ve Veri Yükleme
     if (success) {
-      // Giriş başarılı olunca ExpenseController'a verileri yenilemesini söylüyoruz
+      // YÖNLENDİRME MANTIĞI BURADA:
+      // Eğer kullanıcı adminse ve uygulamanızda ayrı bir admin rotası (örn: AppRoutes.admin) varsa
+      // burayı ona göre güncelleyebiliriz. Şimdilik normal sayfaya atıyoruz, butonu orada göstereceğiz.
       Get.find<ExpenseController>().loadExpenses();
-
-      // Harcamalar sayfasına yönlendir
-      Get.offAll(() => const ExpensesPage());
-    } else {
-      // Hata durumunda mesajı göster
-      Get.snackbar(
-        "Hata",
-        errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.redAccent,
-        colorText: Colors.white,
-      );
+      Get.offAllNamed(AppRoutes.expenses);
     }
   }
 
@@ -64,7 +63,14 @@ class AuthController extends GetxController {
       await _authRepository.login(email, password);
       return true;
     } catch (e) {
-      errorMessage.value = "Giriş başarısız: Bilgilerinizi kontrol edin.";
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Giriş başarısız. Lütfen tekrar deneyin.',
+            );
+      logAppException('AuthController.login', error);
+      errorMessage.value = error.userMessage;
       return false;
     } finally {
       isLoading.value = false;
@@ -78,8 +84,133 @@ class AuthController extends GetxController {
       await _authRepository.register(email, password);
       return true;
     } catch (e) {
-      errorMessage.value = "Kayıt başarısız: Şifre zayıf veya e-posta kullanımda olabilir.";
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Kayıt başarısız. Lütfen tekrar deneyin.',
+            );
+      logAppException('AuthController.register', error);
+      errorMessage.value = error.userMessage;
       return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<ForgotPasswordResult?> requestPasswordReset(String email) async {
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty) {
+      errorMessage.value = 'Lütfen e-posta adresinizi girin.';
+      return null;
+    }
+
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      final result = await _authRepository.requestPasswordReset(cleanEmail);
+      if (result.resetToken != null && result.resetToken!.isNotEmpty) {
+        Get.toNamed(
+          AppRoutes.resetPassword,
+          arguments: ResetPasswordArgs(
+            email: cleanEmail,
+            token: result.resetToken,
+          ),
+        );
+      }
+      return result;
+    } catch (e) {
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'İstek gönderilemedi. Lütfen tekrar deneyin.',
+            );
+      logAppException('AuthController.requestPasswordReset', error);
+      errorMessage.value = error.userMessage;
+      return null;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final cleanEmail = email.trim();
+    final cleanToken = token.trim();
+
+    if (cleanEmail.isEmpty || cleanToken.isEmpty || newPassword.isEmpty) {
+      errorMessage.value = 'Lütfen tüm alanları doldurun.';
+      return false;
+    }
+    if (newPassword.length < 8) {
+      errorMessage.value = 'Yeni şifre en az 8 karakter olmalıdır.';
+      return false;
+    }
+    if (newPassword != confirmPassword) {
+      errorMessage.value = 'Şifreler eşleşmiyor.';
+      return false;
+    }
+
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      await _authRepository.resetPassword(
+        email: cleanEmail,
+        token: cleanToken,
+        newPassword: newPassword,
+      );
+      Get.offAllNamed(AppRoutes.auth);
+      Get.snackbar(
+        'Şifre güncellendi',
+        'Yeni şifrenizle giriş yapabilirsiniz.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return true;
+    } catch (e) {
+      final error = e is AppException
+          ? e
+          : const AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Şifre sıfırlanamadı. Lütfen tekrar deneyin.',
+            );
+      logAppException('AuthController.resetPassword', error);
+      errorMessage.value = error.userMessage;
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Clears session and replaces the stack with the auth route.
+  Future<void> logout() async {
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      await _authRepository.logout();
+      if (Get.isRegistered<ExpenseController>()) {
+        Get.find<ExpenseController>().expenses.clear();
+      }
+      Get.offAllNamed(AppRoutes.auth);
+    } catch (e) {
+      final error = e is AppException
+          ? e
+          : AppException(
+              kind: AppErrorKind.unknown,
+              userMessage: 'Çıkış yapılamadı. Lütfen tekrar deneyin.',
+              cause: e,
+            );
+      logAppException('AuthController.logout', error);
+      errorMessage.value = error.userMessage;
+      Get.snackbar(
+        'Hata',
+        error.userMessage,
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } finally {
       isLoading.value = false;
     }
